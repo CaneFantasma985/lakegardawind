@@ -256,8 +256,9 @@
       display: flex;
       flex-direction: column;
       justify-content: space-around;
-      padding: 8px 0px 4px 8px;
+      padding: 23px 0px 7px 8px;
       z-index: 5;
+      text-align:center;
     }
     .row-label {
       font-size: 0.68rem;
@@ -265,7 +266,8 @@
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.4px;
-    }
+    }      
+      
     .hourly-col-wrapper {
       position: absolute;
       top: 0;
@@ -467,7 +469,6 @@
     </div>
     <div class="hourly-info-bar" id="hourlyInfoBar">
       <div class="hourly-labels-sidebar">
-        <span class="row-label"> </span>
         <span class="row-label">Wind<br>Rating</span>
         <span class="row-label">Temp °C</span>
         <span class="row-label">Weather</span>
@@ -1061,7 +1062,6 @@
       const container = document.getElementById('hourlyInfoBar');
       container.innerHTML = `
         <div class="hourly-labels-sidebar">
-          <span class="row-label"> </span>
           <span class="row-label">Wind<br>Rating</span>
           <span class="row-label">Temp °C</span>
           <span class="row-label">Weather</span>
