@@ -801,7 +801,7 @@
         latestDataTimestamp = new Date(latest.time).getTime();
         const dateObj = new Date(latest.time);
         const timeStr = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-        el.innerText = `${latest.real_delta > 0 ? '+' : ''}${latest.real_delta}hPa · ${timeStr}`;
+        el.innerText = `${latest.real_delta > 0 ? '+' : ''}${latest.real_delta}hPa (${timeStr})`;
       } else {
         el.innerText = 'Syncing...'; latestDataTimestamp = null;
       }
