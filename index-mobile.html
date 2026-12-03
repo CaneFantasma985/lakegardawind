@@ -930,30 +930,43 @@
     }
 
     function renderDayView() {
-      const dayStart = selectedDayMidnight, dayEnd = dayStart + (24 * 3600 * 1000);
+      const dayStart = selectedDayMidnight;
+      const dayEnd = dayStart + (24 * 3600 * 1000);
       const ticks = [];
       for (let t = dayStart; t <= dayEnd; t += 3 * 3600 * 1000) ticks.push(t);
 
+      const weekStart = minAllowedMidnight;
+      const weekEnd = maxAllowedMidnight + (24 * 3600 * 1000);
+
       let realDelta = [], meteoSwiss = [], meteoFrance = [], iconSeamless = [], gfsSeamless = [];
-      let maxAbs = 0;
+      let weekMaxAbs = 0;
 
       globalRealDeltaPoints.forEach(pt => {
-        if (pt.time >= dayStart && pt.time <= dayEnd) {
-          realDelta.push({ x: pt.time, y: pt.real_delta });
-          maxAbs = Math.max(maxAbs, Math.abs(pt.real_delta));
+        if (pt.time >= weekStart && pt.time <= weekEnd) {
+          weekMaxAbs = Math.max(weekMaxAbs, Math.abs(pt.real_delta));
+          if (pt.time >= dayStart && pt.time <= dayEnd) {
+            realDelta.push({ x: pt.time, y: pt.real_delta });
+          }
         }
       });
 
       globalRawData.forEach(item => {
-        if (item.time >= dayStart && item.time <= dayEnd) {
-          if (item.meteoswiss_icon_ch1 != null) { meteoSwiss.push({ x: item.time, y: item.meteoswiss_icon_ch1 }); maxAbs = Math.max(maxAbs, Math.abs(item.meteoswiss_icon_ch1)); }
-          if (item.meteofrance_seamless != null) { meteoFrance.push({ x: item.time, y: item.meteofrance_seamless }); maxAbs = Math.max(maxAbs, Math.abs(item.meteofrance_seamless)); }
-          if (item.icon_seamless != null) { iconSeamless.push({ x: item.time, y: item.icon_seamless }); maxAbs = Math.max(maxAbs, Math.abs(item.icon_seamless)); }
-          if (item.gfs_seamless != null) { gfsSeamless.push({ x: item.time, y: item.gfs_seamless }); maxAbs = Math.max(maxAbs, Math.abs(item.gfs_seamless)); }
+        if (item.time >= weekStart && item.time <= weekEnd) {
+          if (item.meteoswiss_icon_ch1 != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.meteoswiss_icon_ch1));
+          if (item.meteofrance_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.meteofrance_seamless));
+          if (item.icon_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.icon_seamless));
+          if (item.gfs_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.gfs_seamless));
+
+          if (item.time >= dayStart && item.time <= dayEnd) {
+            if (item.meteoswiss_icon_ch1 != null) meteoSwiss.push({ x: item.time, y: item.meteoswiss_icon_ch1 });
+            if (item.meteofrance_seamless != null) meteoFrance.push({ x: item.time, y: item.meteofrance_seamless });
+            if (item.icon_seamless != null) iconSeamless.push({ x: item.time, y: item.icon_seamless });
+            if (item.gfs_seamless != null) gfsSeamless.push({ x: item.time, y: item.gfs_seamless });
+          }
         }
       });
 
-      let limitY = Math.max(4, Math.ceil((maxAbs + 0.25) / 2) * 2);
+      let limitY = Math.max(4, Math.ceil((weekMaxAbs + 0.5) / 2) * 2);
 
       const chartColors = {
         labelWind: isDarkTheme ? '#94a3b8' : '#475569',
