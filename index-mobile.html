@@ -670,6 +670,7 @@
 
     function openLightbox(imgSrc, title) {
       const imgEl = document.getElementById('lightboxImg');
+      imgEl.dataset.baseSrc = imgSrc.split('?')[0];
       imgEl.src = '';
       imgEl.src = imgSrc;
       document.getElementById('lightboxTitle').innerText = title;
@@ -1217,6 +1218,41 @@
       }
     }
 
+    function appendCacheBuster(url, ts) {
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}_=${ts}`;
+    }
+
+    function refreshWebcams() {
+      const ts = Date.now();
+      document.querySelectorAll('#spotsGrid .spot-img-box img').forEach((img) => {
+        const baseSrc = img.dataset.baseSrc || img.getAttribute('src').split('?')[0];
+        img.dataset.baseSrc = baseSrc;
+        img.src = appendCacheBuster(baseSrc, ts);
+      });
+
+      const lightbox = document.getElementById('lightboxOverlay');
+      const lightboxImg = document.getElementById('lightboxImg');
+      if (lightbox && lightbox.style.display === 'flex' && lightboxImg && lightboxImg.src) {
+        const baseLightboxSrc = lightboxImg.dataset.baseSrc || lightboxImg.src.split('?')[0];
+        lightboxImg.dataset.baseSrc = baseLightboxSrc;
+        lightboxImg.src = appendCacheBuster(baseLightboxSrc, ts);
+      }
+    }
+
+    function refreshRadar() {
+      const radarIframe = document.getElementById('radarIframe');
+      if (!radarIframe) return;
+      const targetUrl = isDarkTheme ? RADAR_DARK_URL : RADAR_LIGHT_URL;
+      radarIframe.src = '';
+      radarIframe.src = targetUrl;
+    }
+
+    function refreshAllMedia() {
+      refreshWebcams();
+      refreshRadar();
+    }
+
     function startCountdown(targetTimestamp) {
       nextRefreshTimestamp = targetTimestamp;
       if (countdownInterval) clearInterval(countdownInterval);
@@ -1237,10 +1273,15 @@
       let delayMs = nextSec ? ((nextSec.m * 60 + nextSec.s) - curSec) * 1000 : ((3600 + slots[0].m * 60) - curSec) * 1000;
 
       startCountdown(now.getTime() + delayMs);
-      setTimeout(() => { loadAllData(); scheduleNextRefresh(); }, delayMs);
+      setTimeout(() => {
+        loadAllData();
+        refreshAllMedia();
+        scheduleNextRefresh();
+      }, delayMs);
     }
 
     loadAllData();
+    refreshAllMedia();
     scheduleNextRefresh();
   </script>
 </body>
