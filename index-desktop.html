@@ -368,7 +368,7 @@
       justify-content: space-around;
       padding: 23px 0px 7px 8px;
       z-index: 5;
-      text-align:center;
+      text-align: center;
     }
     .row-label {
       font-size: 0.68rem;
@@ -376,8 +376,8 @@
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.4px;
-    }      
-      
+    }
+
     .hourly-col-wrapper {
       position: absolute;
       top: 0;
@@ -621,7 +621,7 @@
         </div>
       </div>
     </div>
-    
+
     <div class="legends-bar">
       <div class="chartjs-custom-legend top-legend-container" id="customLegend"></div>
       <div class="legends-right-controls">
@@ -658,7 +658,7 @@
     <div class="spots-container-wrapper">
       <div class="spots-header-title">Live Webcams</div>
       <div class="spots-grid" id="spotsGrid">
-        
+
         <div class="spot-section">
           <span class="spot-label">Torbole</span>
           <div class="spot-img-box" onclick="openLightbox('https://www.addicted-sports.com/fileadmin/webcam/torbole/current/1200.jpg', 'Torbole')">
@@ -732,7 +732,7 @@
     const API_URL = 'https://black-shape-f92b.nicolo-remelli.workers.dev/';
     const RADAR_LIGHT_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,8&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=1';
     const RADAR_DARK_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,8&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=2';
-    
+
     let isDarkTheme = localStorage.getItem('lakeGardaTheme') === 'dark';
     let chartInstance = null;
     let globalRawData = [];
@@ -920,8 +920,13 @@
         el.innerText = 'No Data';
         return;
       }
+      const nowMs = Date.now();
       const validItems = realDeltaArray
-        .filter(item => item && item.real_delta !== null && item.real_delta !== undefined && !isNaN(item.real_delta))
+        .filter(item => {
+          if (!item || !item.time || item.real_delta === null || item.real_delta === undefined || isNaN(item.real_delta)) return false;
+          const ts = new Date(item.time).getTime();
+          return !isNaN(ts) && ts <= nowMs;
+        })
         .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
 
       if (validItems.length > 0) {
@@ -984,7 +989,7 @@
         const responseMain = await fetch(API_URL + '?_=' + new Date().getTime());
         if (!responseMain.ok) throw new Error('Main server network error');
         const jsonMain = await responseMain.json();
-        
+
         let realDeltaArray = [];
         if (jsonMain.real_delta) {
           realDeltaArray = Array.isArray(jsonMain.real_delta) ? jsonMain.real_delta : (jsonMain.real_delta.data || []);
@@ -992,13 +997,14 @@
 
         updateHeaderLatestInfo(realDeltaArray);
 
+        const nowMs = Date.now();
         globalRealDeltaPoints = realDeltaArray
           .filter(item => item && item.time && item.real_delta !== null && item.real_delta !== undefined && !isNaN(item.real_delta))
           .map(item => ({
             time: new Date(item.time).getTime(),
             real_delta: Number(item.real_delta)
           }))
-          .filter(pt => !isNaN(pt.time))
+          .filter(pt => !isNaN(pt.time) && pt.time <= nowMs)
           .sort((a, b) => a.time - b.time);
 
         let realDeltaMap = {};
@@ -1292,17 +1298,17 @@
         let leftPixel = xAxis.getPixelForValue(startT), rightPixel = xAxis.getPixelForValue(endT);
         let width = rightPixel - leftPixel;
         if (width <= 2) continue;
-        
+
         let dateObj = new Date(startT);
         let dayOfYear = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / (24 * 60 * 60 * 1000));
         let colBgColor = isDarkTheme
           ? ((dayOfYear % 2 === 0) ? 'rgba(17, 34, 64, 0.7)' : 'rgba(11, 23, 46, 0.95)')
           : ((dayOfYear % 2 === 0) ? 'rgba(248, 250, 252, 0.7)' : 'rgba(241, 245, 249, 1)');
-        
+
         let matchedItems = rawData.filter(item => item.time >= startT && item.time < endT);
         let activeStars = 0;
         let isPast = startT <= currentRealTime;
-        
+
         if (isPast) {
           let realVals = globalRealDeltaPoints
             .filter(pt => pt.time >= startT && pt.time < endT)
@@ -1330,7 +1336,7 @@
             }
           }
         }
-        
+
         let tempValue = null, tempText = '--', weatherSvgHtml = '—';
         let omMatchedIndices = globalOpenMeteoData.times.map((t, idx) => (t >= startT && t < endT) ? idx : -1).filter(idx => idx !== -1);
 
