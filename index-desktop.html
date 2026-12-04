@@ -124,7 +124,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border-main);
       border-radius: 8px;
-      padding: 0 14px;
+      padding: 6px 14px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -185,13 +185,14 @@
       font-weight: 800;
       color: var(--text-countdown);
       text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
     }
     .header-radar-btn {
       position: relative;
       background: rgba(2, 132, 199, 0.12);
       border: 1px solid var(--accent-blue);
       border-radius: 8px;
-      padding: 0 14px;
+      padding: 6px 14px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -289,6 +290,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       margin-top: 4px;
       margin-bottom: 10px;
     }
@@ -298,6 +300,15 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .legends-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-shrink: 0;
     }
     .legend-btn {
       background: var(--bg-card);
@@ -598,12 +609,6 @@
         <p>Live pressure delta and forecasting</p>
       </div>
       <div class="header-controls">
-        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Cambia tema">
-          <svg id="themeIcon" viewBox="0 0 24 24">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-          <span id="themeText">Dark Blue</span>
-        </button>
         <div class="header-right-unified">
           <div class="info-section">
             <span class="info-label">Last Update</span>
@@ -614,6 +619,18 @@
             <span class="info-value-countdown" id="valCountdown">--:--</span>
           </div>
         </div>
+      </div>
+    </div>
+    
+    <div class="legends-bar">
+      <div class="chartjs-custom-legend top-legend-container" id="customLegend"></div>
+      <div class="legends-right-controls">
+        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Cambia tema">
+          <svg id="themeIcon" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeText">Dark Blue</span>
+        </button>
         <button type="button" class="header-radar-btn" onclick="openRadarLightbox()" aria-label="Apri Live Radar Meteo" title="Apri Live Radar Meteo">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9"></circle>
@@ -624,10 +641,6 @@
           <span class="header-radar-label">Live Radar</span>
         </button>
       </div>
-    </div>
-    
-    <div class="legends-bar">
-      <div class="chartjs-custom-legend top-legend-container" id="customLegend"></div>
     </div>
 
     <div class="chart-container">
@@ -729,8 +742,8 @@
     let showSunriseLines = false;
     let showSunsetLines = false;
     let datasetVisibility = [true, true, true, true, true];
-    let nextRefreshTimestamp = null;
-    let countdownInterval = null;
+    let refreshTimeoutId = null;
+    let currentTargetTimestamp = null;
 
     function updateThemeBtnUI() {
       const iconEl = document.getElementById('themeIcon');
@@ -915,7 +928,6 @@
         const latest = validItems[validItems.length - 1];
         const dateObj = new Date(latest.time);
         const timeStr = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-        const dayStr = dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
         const val = latest.real_delta;
         const sign = val > 0 ? '+' : '';
         el.innerText = `${sign}${val} hPa (${timeStr})`;
@@ -1382,36 +1394,53 @@
       refreshRadar();
     }
 
-    function startCountdown(targetTimestamp) {
-      nextRefreshTimestamp = targetTimestamp;
-      if (countdownInterval) clearInterval(countdownInterval);
-      countdownInterval = setInterval(() => {
-        const diff = nextRefreshTimestamp - Date.now();
-        if (diff <= 0) {
-          document.getElementById('valCountdown').innerText = 'UPDATING...';
-          clearInterval(countdownInterval);
-          return;
-        }
-        const m = String(Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, '0');
-        const s = String(Math.floor((diff % (1000 * 60)) / 1000)).padStart(2, '0');
-        document.getElementById('valCountdown').innerText = `${m}:${s}`;
-      }, 1000);
+    function updateNextUpdateTime(targetTimestamp) {
+      const el = document.getElementById('valCountdown');
+      if (!el) return;
+      if (typeof targetTimestamp !== 'number' || !Number.isFinite(targetTimestamp)) {
+        el.innerText = '--:--';
+        return;
+      }
+      const nextDate = new Date(targetTimestamp);
+      el.innerText = nextDate.toLocaleTimeString('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    }
+
+    function runDesktopRefreshCycle() {
+      loadChartData();
+      refreshAllMedia();
+      scheduleNextRefresh();
     }
 
     function scheduleNextRefresh() {
+      if (refreshTimeoutId) {
+        clearTimeout(refreshTimeoutId);
+      }
+
       const now = new Date();
-      const slots = [{ m: 1, s: 0 }, { m: 16, s: 0 }, { m: 31, s: 0 }, { m: 46, s: 0 }];
+      const slots = [{ m: 0, s: 0 }, { m: 15, s: 0 }, { m: 30, s: 0 }, { m: 45, s: 0 }];
       const curSec = (now.getMinutes() * 60) + now.getSeconds() + (now.getMilliseconds() / 1000);
       let nextSec = slots.find(s => (s.m * 60 + s.s) > curSec);
-      let delayMs = nextSec ? ((nextSec.m * 60 + nextSec.s) - curSec) * 1000 : ((3600 + slots[0].m * 60) - curSec) * 1000;
-      
-      startCountdown(now.getTime() + delayMs);
-      setTimeout(() => {
-        loadChartData();
-        refreshAllMedia();
-        scheduleNextRefresh();
-      }, delayMs);
+      let delayMs = nextSec
+        ? ((nextSec.m * 60 + nextSec.s) - curSec) * 1000
+        : ((3600 + slots[0].m * 60) - curSec) * 1000;
+
+      currentTargetTimestamp = now.getTime() + delayMs;
+      updateNextUpdateTime(currentTargetTimestamp);
+
+      refreshTimeoutId = setTimeout(runDesktopRefreshCycle, delayMs);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && currentTargetTimestamp) {
+        if (Date.now() >= currentTargetTimestamp) {
+          runDesktopRefreshCycle();
+        }
+      }
+    });
 
     loadChartData();
     refreshAllMedia();
