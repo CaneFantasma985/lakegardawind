@@ -2,22 +2,22 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Lake Garda Wind Forecast - Live Pressure Delta</title>
-  <!-- Chart.js + Adapter Luxon -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1"></script>
   <style>
     :root {
-      --bg-body: #ffffff;
+      --bg-body: #f1f5f9;
       --bg-wrapper: #ffffff;
+      --wrapper-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
       --bg-card: #f8fafc;
       --bg-subtle: #f1f5f9;
-      --bg-spot-item: #ffffff;
       --bg-img-box: #e2e8f0;
       --border-light: #e2e8f0;
       --border-main: #cbd5e1;
+      --border-hover: #94a3b8;
       --text-primary: #0f172a;
       --text-secondary: #1e293b;
       --text-muted: #475569;
@@ -28,19 +28,18 @@
       --star-future: #d97706;
       --star-off: #cbd5e1;
       --svg-icon: #475569;
-      --today-bg: #fee2e2;
-      --today-text: #991b1b;
     }
 
     body.dark-theme {
-      --bg-body: #081226;
+      --bg-body: #060e1f;
       --bg-wrapper: #0b172e;
+      --wrapper-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
       --bg-card: #112240;
       --bg-subtle: #162b4d;
-      --bg-spot-item: #112240;
       --bg-img-box: #081226;
       --border-light: #1b3154;
       --border-main: #233e6b;
+      --border-hover: #3b669e;
       --text-primary: #f1f5f9;
       --text-secondary: #e2e8f0;
       --text-muted: #94a3b8;
@@ -51,8 +50,6 @@
       --star-future: #fbbf24;
       --star-off: #233e6b;
       --svg-icon: #cbd5e1;
-      --today-bg: rgba(239, 68, 68, 0.22);
-      --today-text: #fca5a5;
     }
 
     * {
@@ -61,197 +58,98 @@
       padding: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    body {
+    html, body {
       width: 100%;
-      min-height: 100vh;
       background-color: var(--bg-body);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    body {
+      padding: 6px;
       display: flex;
-      flex-direction: column;
-      padding: 0;
-      margin: 0;
-      touch-action: manipulation;
-      transition: background-color 0.2s ease;
+      justify-content: center;
+      align-items: flex-start;
     }
     .wrapper {
       width: 100%;
-      max-width: none;
-      flex: 1;
+      max-width: 600px;
       display: flex;
       flex-direction: column;
       background: var(--bg-wrapper);
-      padding: 10px 0;
-      touch-action: pan-y manipulation;
-      transition: background-color 0.2s ease;
-    }
-    .header, .legends-bar, .chart-container {
-      padding-left: 5px;
-      padding-right: 5px;
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: var(--wrapper-shadow);
+      border: 1px solid var(--border-light);
+      gap: 8px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
     .header {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-bottom: 2px;
+      gap: 8px;
       border-bottom: 1px solid var(--border-light);
-      padding-bottom: 6px;
+      padding-bottom: 8px;
     }
-    .header-top {
+    .header-top-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-    .header-left {
-      min-width: 0;
-      flex: 1;
+      align-items: flex-start;
+      gap: 8px;
     }
     .header-left h2 {
-      font-size: 1.0rem;
-      font-weight: 700;
+      font-size: 1.1rem;
+      font-weight: 800;
       color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.2;
     }
     .header-left p {
-      font-size: 0.7rem;
+      font-size: 0.76rem;
       font-weight: 500;
       color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin-top: 2px;
     }
-    .header-controls {
-      display: flex;
-      align-items: stretch;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-    .theme-toggle-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border-main);
-      border-radius: 6px;
-      padding: 0 7px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      color: var(--text-primary);
-      transition: all 0.2s ease;
-      flex-shrink: 0;
-    }
-    .theme-toggle-btn svg {
-      width: 14px;
-      height: 14px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .header-right-unified {
-      background: var(--bg-card);
-      border: 1px solid var(--border-main);
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      padding: 3px 6px;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .info-section {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 1px;
-    }
-    .info-section-bordered {
-      border-left: 1px solid var(--border-main);
-      padding-left: 6px;
-    }
-    .info-label {
-      font-size: 0.48rem;
-      font-weight: 700;
-      color: var(--text-label);
-      text-transform: uppercase;
-      white-space: nowrap;
-      line-height: 1.1;
-      margin: 0 auto;
-    }
-    .info-value {
-      font-size: 0.58rem;
-      font-weight: 800;
-      color: var(--accent-blue);
-      white-space: nowrap;
-      line-height: 1.15;
-    }
-    .info-value-countdown {
-      font-size: 0.58rem;
-      font-weight: 800;
-      color: var(--text-countdown);
-      white-space: nowrap;
-      line-height: 1.15;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .legends-bar {
-      display: flex;
-      flex-direction: row;
-      align-items: stretch;
-      justify-content: space-between;
-      gap: 4px;
-      margin-top: 5px;
-      margin-bottom: 7px;
-      width: 100%;
-    }
-    .legend-btn {
-      flex: 1;
-      min-width: 0;
-      background: var(--bg-card);
-      border: 1px solid var(--border-main);
-      border-bottom-width: 3px;
-      border-bottom-style: solid;
-      border-radius: 5px;
-      padding: 4px 1px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 0.48rem;
-      font-weight: 700;
-      line-height: 1.08;
-      text-align: center;
-      color: var(--text-secondary);
-      user-select: none;
-    }
-    .legend-radar-btn {
+    .header-radar-btn {
       position: relative;
-      border-color: var(--accent-blue);
-      border-bottom-color: var(--accent-blue);
       background: rgba(2, 132, 199, 0.12);
+      border: 1px solid var(--accent-blue);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      font-size: 0.7rem;
+      font-weight: 800;
       color: var(--accent-blue);
-      flex-direction: column;
-      gap: 1px;
-      padding: 3px 2px;
+      flex-shrink: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
       transition: background-color 0.15s ease, transform 0.1s ease;
       animation: radarPulseLight 2.2s infinite ease-in-out;
     }
-    body.dark-theme .legend-radar-btn {
+    body.dark-theme .header-radar-btn {
       background: rgba(56, 189, 248, 0.16);
       animation: radarPulseDark 2.2s infinite ease-in-out;
     }
-    .legend-radar-btn:active {
-      transform: scale(0.95);
-      animation: none;
+    .header-radar-btn:hover {
+      background: rgba(2, 132, 199, 0.2);
     }
-    .legend-radar-label {
+    body.dark-theme .header-radar-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+    .header-radar-btn:active {
+      transform: scale(0.95);
+    }
+    .header-radar-label {
       display: inline-block;
       animation: radarTextPulse 1.6s ease-in-out infinite;
     }
-    .legend-radar-btn svg {
-      width: 12px;
-      height: 12px;
+    .header-radar-btn svg {
+      width: 14px;
+      height: 14px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2.2;
@@ -259,11 +157,11 @@
       stroke-linejoin: round;
       flex-shrink: 0;
     }
-    .legend-radar-btn .radar-sweep-hand {
+    .header-radar-btn .radar-sweep-hand {
       transform-origin: 12px 12px;
       animation: radarHandRotate 3s linear infinite;
     }
-    .legend-radar-btn .radar-core-dot {
+    .header-radar-btn .radar-core-dot {
       fill: currentColor;
       stroke: none;
       transform-origin: 12px 12px;
@@ -277,7 +175,7 @@
       }
       50% {
         opacity: 0.45;
-        transform: scale(0.93);
+        transform: scale(0.94);
       }
     }
 
@@ -287,7 +185,7 @@
         transform: scale(1);
       }
       50% {
-        box-shadow: 0 0 0 4px rgba(2, 132, 199, 0);
+        box-shadow: 0 0 0 5px rgba(2, 132, 199, 0);
         transform: scale(1.03);
       }
     }
@@ -298,7 +196,7 @@
         transform: scale(1);
       }
       50% {
-        box-shadow: 0 0 0 4px rgba(56, 189, 248, 0);
+        box-shadow: 0 0 0 5px rgba(56, 189, 248, 0);
         transform: scale(1.03);
       }
     }
@@ -313,94 +211,189 @@
       50% { opacity: 0.45; transform: scale(0.75); }
     }
 
-    .timeline-bar {
+    .header-status-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      background: var(--bg-subtle);
-      border-top: 1px solid var(--border-main);
-      border-bottom: 1px solid var(--border-main);
-      padding: 3px 5px;
-      margin-bottom: 5px;
-      gap: 2px;
+      align-items: stretch;
+      gap: 6px;
       width: 100%;
     }
-    .timeline-day-btn {
+    .header-right-unified {
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
       flex: 1;
-      background: transparent;
-      border: none;
-      border-radius: 4px;
-      padding: 4px 1px;
-      text-align: center;
+      overflow: hidden;
+    }
+    .info-section {
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-width: 0;
+    }
+    .info-section:not(:last-child) {
+      border-right: 1px solid var(--border-main);
+    }
+    .info-label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--text-label);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+    .info-value {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .info-value-countdown {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--text-countdown);
+      text-transform: uppercase;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .theme-toggle-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 8px;
+      padding: 5px 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
       cursor: pointer;
-      font-size: 0.6rem;
-      font-weight: 600;
-      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 0.2s ease;
+    }
+    .theme-toggle-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-hover);
+    }
+    .theme-toggle-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .top-legend-container {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .legend-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      padding: 4px 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
       transition: all 0.15s ease;
     }
-    .timeline-day-btn.active { background: #0284c7; color: #ffffff; font-weight: 700; }
-    .timeline-day-btn.today { background: var(--today-bg); color: var(--today-text); font-weight: 700; }
-    .timeline-day-btn.today.active { background: #ef4444; color: #ffffff; font-weight: 700; }
+    .legend-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-hover);
+    }
 
-    .chart-container {
+    .chart-scroll-container {
       width: 100%;
-      height: 280px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      background: var(--bg-card);
       position: relative;
     }
+    .chart-inner-canvas-wrap {
+      position: relative;
+      width: 1180px;
+      height: 360px;
+    }
     #loading {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      position: sticky;
+      left: 0;
+      width: 100%;
+      height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-size: 0.9rem;
       color: var(--text-muted);
       font-weight: 600;
       z-index: 10;
     }
 
-    .hourly-info-bar {
+    .hourly-scroll-container {
       width: 100%;
-      height: 75px;
-      position: relative;
-      margin-top: 4px;
-      border-top: 1px solid var(--border-light);
-      border-bottom: 1px solid var(--border-light);
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
       background: var(--bg-card);
-      overflow: hidden;
-      padding-left: 5px;
-      padding-right: 5px;
+      position: relative;
     }
-    .hourly-row-labels {
-      position: absolute;
+    .hourly-info-bar {
+      width: 1180px;
+      height: 124px;
+      position: relative;
+      background: var(--bg-card);
+    }
+    .hourly-labels-sidebar {
+      position: sticky;
+      left: 0;
       top: 0;
-      left: 5px;
       bottom: 0;
+      width: 62px;
+      height: 124px;
+      background: var(--bg-card);
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 3px 4px 1px;
-      z-index: 2;
-      pointer-events: none;
+      justify-content: space-around;
+      padding: 18px 2px 6px 4px;
+      z-index: 5;
       text-align: center;
+      border-right: 1px solid var(--border-light);
+      float: left;
     }
-    .hourly-row-label {
-      font-size: 0.48rem;
-      font-weight: 700;
+    .row-label {
+      font-size: 0.6rem;
+      font-weight: 800;
       color: var(--text-muted);
-      line-height: 1.05;
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-    }
-    .hourly-label-stars {
-      height: 28.5px;
-    }
-    .hourly-label-temp {
-      height: 13.5px;
-    }
-    .hourly-label-weather {
-      height: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      line-height: 1.1;
     }
     .hourly-col-wrapper {
       position: absolute;
@@ -409,74 +402,103 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      border-right: 1px dashed var(--border-main);
-      padding: 4px 1px;
+      justify-content: space-around;
+      border-right: 1px dashed var(--border-light);
+      padding: 6px 0;
     }
-    .hourly-stars-vertical { display: inline-flex; flex-direction: column; line-height: 0.8; font-size: 0.75rem; }
+    .hourly-stars-vertical {
+      display: inline-flex;
+      flex-direction: column;
+      line-height: 1.0;
+      font-size: 0.95rem;
+    }
     .star-on-past { color: var(--star-past); }
     .star-on-future { color: var(--star-future); }
     .star-off { color: var(--star-off); }
-    .hourly-temp-badge { font-size: 0.58rem; font-weight: 800; padding: 1px 2px; border-radius: 3px; }
-    .hourly-weather-icon { display: flex; align-items: center; height: 14px; color: var(--svg-icon); }
-    .hourly-weather-icon svg { width: 14px; height: 14px; fill: currentColor; }
+    .hourly-temp-badge {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 4px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .hourly-weather-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--svg-icon);
+    }
+    .hourly-weather-icon svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
 
     .spots-container-wrapper {
-      margin-top: 6px;
       width: 100%;
       background: var(--bg-card);
-      border-top: 1px solid var(--border-main);
-      border-bottom: 1px solid var(--border-main);
+      border: 1px solid var(--border-main);
+      border-radius: 8px;
       overflow: hidden;
-      padding: 0 5px;
     }
     .spots-header-title {
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 800;
       color: var(--text-primary);
       text-transform: uppercase;
-      padding: 5px 4px;
+      letter-spacing: 0.5px;
+      padding: 6px 10px;
       background: var(--bg-subtle);
       border-bottom: 1px solid var(--border-main);
       text-align: center;
     }
     .spots-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      padding: 5px 0;
-      background: transparent;
+      grid-template-columns: repeat(2, 1fr);
+      width: 100%;
     }
     .spot-section {
-      background: var(--bg-spot-item);
-      padding: 4px;
-      border-radius: 6px;
+      padding: 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      border: 1px solid var(--border-main);
+      justify-content: center;
+      border-bottom: 1px solid var(--border-main);
+    }
+    .spot-section:nth-child(odd) {
+      border-right: 1px solid var(--border-main);
+    }
+    .spot-section:nth-last-child(-n+2) {
+      border-bottom: none;
     }
     .spot-label {
-      font-size: 0.65rem;
+      font-size: 0.7rem;
       font-weight: 800;
       color: var(--text-secondary);
-      text-align: center;
-      width: 100%;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
       margin-bottom: 3px;
     }
     .spot-img-box {
       width: 100%;
-      height: 60px;
+      height: 92px;
       background: var(--bg-img-box);
-      border-radius: 4px;
+      border-radius: 6px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      position: relative;
       border: 1px solid var(--border-main);
     }
-    .spot-img-box img { width: 100%; height: 100%; object-fit: cover; }
+    .spot-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
     .lightbox-overlay {
       display: none;
@@ -485,65 +507,122 @@
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(8, 18, 38, 0.92);
+      background: rgba(6, 14, 31, 0.92);
       z-index: 9999;
       justify-content: center;
       align-items: center;
-      padding: 10px;
+      padding: 12px;
+      overflow: hidden;
     }
     .lightbox-content {
       position: relative;
-      max-width: 98vw;
-      max-height: 90vh;
+      width: 100%;
+      max-width: 100vw;
+      height: 100%;
+      max-height: 94vh;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .lightbox-pan-stage {
+      width: 100%;
+      flex: 1;
+      max-height: 82vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+    .lightbox-pan-stage.is-dragging {
+      cursor: grabbing;
     }
     .lightbox-content img {
-      max-width: 98vw;
-      max-height: 80vh;
+      max-width: 100%;
+      max-height: 82vh;
       object-fit: contain;
-      border-radius: 6px;
+      border-radius: 8px;
       background: #000;
-      touch-action: auto;
+      transform-origin: center center;
+      transition: transform 0.08s ease-out;
+      will-change: transform;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+    .lightbox-zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      z-index: 2;
+    }
+    .lightbox-zoom-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .lightbox-zoom-btn:active {
+      background: rgba(255, 255, 255, 0.28);
     }
     .lightbox-close {
-      position: absolute;
-      top: -35px;
-      right: 0;
+      position: fixed;
+      top: 12px;
+      right: 12px;
       background: #ffffff;
       color: #0f172a;
       border: none;
       border-radius: 50%;
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
       font-weight: bold;
-      font-size: 1rem;
+      font-size: 1.2rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
+      z-index: 10001;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     }
-    .lightbox-title { color: #ffffff; margin-top: 8px; font-size: 0.9rem; font-weight: 700; }
+    .lightbox-title {
+      color: #ffffff;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      flex-shrink: 0;
+    }
 
     .radar-lightbox-content {
       position: relative;
       width: 96vw;
-      height: 90vh;
+      height: 88vh;
       max-width: 96vw;
-      max-height: 90vh;
+      max-height: 88vh;
       display: flex;
       flex-direction: column;
       background: var(--bg-card);
       border: 1px solid var(--border-main);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 8px;
       padding-top: 40px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     }
     .radar-lightbox-close {
       position: absolute;
-      top: 5px;
-      right: 6px;
+      top: 6px;
+      right: 8px;
       background: #ffffff;
       color: #0f172a;
       border: none;
@@ -551,21 +630,23 @@
       width: 28px;
       height: 28px;
       font-weight: bold;
-      font-size: 1rem;
+      font-size: 1.1rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 2;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
     .radar-lightbox-title {
       position: absolute;
-      top: 9px;
+      top: 10px;
       left: 12px;
       color: var(--text-primary);
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 800;
       text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     .radar-lightbox-frame-wrap {
       flex: 1;
@@ -584,47 +665,66 @@
   </style>
 </head>
 <body>
-  <div class="wrapper" id="swipeArea">
+  <div class="wrapper">
     <div class="header">
-      <div class="header-top">
+      <div class="header-top-row">
         <div class="header-left">
           <h2>Lake Garda Wind Forecast</h2>
           <p>Live pressure delta and forecasting</p>
         </div>
-        <div class="header-controls">
-          <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Cambia tema" title="Cambia tema">
-            <svg id="themeIcon" viewBox="0 0 24 24">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-          </button>
-          <div class="header-right-unified">
-            <div class="info-section">
-              <span class="info-label">Last Update</span>
-              <span class="info-value" id="valDeltaReale">--</span>
-            </div>
-            <div class="info-section info-section-bordered">
-              <span class="info-label">Next</span>
-              <span class="info-value-countdown" id="valCountdown">--:--</span>
-            </div>
+        <button type="button" class="header-radar-btn" onclick="openRadarLightbox()" aria-label="Apri Live Radar Meteo" title="Apri Live Radar Meteo">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <circle class="radar-core-dot" cx="12" cy="12" r="1.6"></circle>
+            <line class="radar-sweep-hand" x1="12" y1="12" x2="18.5" y2="5.5"></line>
+          </svg>
+          <span class="header-radar-label">Live Radar</span>
+        </button>
+      </div>
+
+      <div class="header-status-row">
+        <div class="header-right-unified">
+          <div class="info-section">
+            <span class="info-label">Last Update</span>
+            <span class="info-value" id="valDeltaReale">--</span>
           </div>
+          <div class="info-section">
+            <span class="info-label">Next Update</span>
+            <span class="info-value-countdown" id="valCountdown">--:--</span>
+          </div>
+        </div>
+        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Cambia tema">
+          <svg id="themeIcon" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeText">Dark Blue</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="chartjs-custom-legend top-legend-container" id="customLegend"></div>
+
+    <div class="chart-scroll-container" id="chartScrollContainer">
+      <div class="chart-inner-canvas-wrap">
+        <div id="loading">Loading data...</div>
+        <canvas id="timeChart"></canvas>
+      </div>
+    </div>
+
+    <div class="hourly-scroll-container" id="hourlyScrollContainer">
+      <div class="hourly-info-bar" id="hourlyInfoBar">
+        <div class="hourly-labels-sidebar">
+          <span class="row-label">Wind<br>Rate</span>
+          <span class="row-label">Temp °C</span>
+          <span class="row-label">Weather</span>
         </div>
       </div>
     </div>
 
-    <div class="legends-bar" id="customLegend"></div>
-    <div class="timeline-bar" id="timelineBar"></div>
-
-    <div class="chart-container">
-      <div id="loading">Loading data...</div>
-      <canvas id="timeChart"></canvas>
-    </div>
-
-    <div class="hourly-info-bar" id="hourlyInfoBar"></div>
-
     <div class="spots-container-wrapper">
       <div class="spots-header-title">Live Webcams</div>
       <div class="spots-grid" id="spotsGrid">
-
         <div class="spot-section">
           <span class="spot-label">Torbole</span>
           <div class="spot-img-box" onclick="openLightbox('https://www.addicted-sports.com/fileadmin/webcam/torbole/current/1200.jpg', 'Torbole')">
@@ -666,15 +766,21 @@
             <img src="https://stazioni.meteoproject.it/webcam/desenzano/desenzanodelgarda.jpg" alt="Desenzano">
           </div>
         </div>
-
       </div>
     </div>
   </div>
 
   <div class="lightbox-overlay" id="lightboxOverlay" onclick="closeLightbox(event)">
     <div class="lightbox-content" onclick="event.stopPropagation()">
-      <button class="lightbox-close" onclick="closeLightboxDirect()">&times;</button>
-      <img id="lightboxImg" src="" alt="Zoom">
+      <button type="button" class="lightbox-close" onclick="closeLightboxDirect()" aria-label="Chiudi immagine">&times;</button>
+      <div class="lightbox-pan-stage" id="lightboxPanStage">
+        <img id="lightboxImg" src="" alt="Zoom">
+      </div>
+      <div class="lightbox-zoom-controls">
+        <button type="button" class="lightbox-zoom-btn" onclick="zoomLightboxStep(-0.5)">-</button>
+        <button type="button" class="lightbox-zoom-btn" id="lightboxZoomResetBtn" onclick="resetLightboxTransform()">100%</button>
+        <button type="button" class="lightbox-zoom-btn" onclick="zoomLightboxStep(0.5)">+</button>
+      </div>
       <span class="lightbox-title" id="lightboxTitle"></span>
     </div>
   </div>
@@ -696,8 +802,8 @@
 
   <script>
     const API_URL = 'https://black-shape-f92b.nicolo-remelli.workers.dev/';
-    const RADAR_LIGHT_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,7&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=1';
-    const RADAR_DARK_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,7&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=2';
+    const RADAR_LIGHT_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,8&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=1';
+    const RADAR_DARK_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,8&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=2';
 
     let isDarkTheme = localStorage.getItem('lakeGardaTheme') === 'dark';
     let chartInstance = null;
@@ -708,16 +814,29 @@
     let showSunriseLines = false;
     let showSunsetLines = false;
     let datasetVisibility = [true, true, true, true, true];
-    let latestDataTimestamp = null;
     let refreshTimeoutId = null;
     let currentTargetTimestamp = null;
+    let latestDataTimestamp = null;
 
-    function updateThemeIcon() {
+    let lbScale = 1;
+    let lbTranslateX = 0;
+    let lbTranslateY = 0;
+    let lbPinchStartDist = 0;
+    let lbPinchStartScale = 1;
+    let lbPanStartX = 0;
+    let lbPanStartY = 0;
+    let lbIsPanning = false;
+    let lbLastTapTime = 0;
+
+    function updateThemeBtnUI() {
       const iconEl = document.getElementById('themeIcon');
+      const textEl = document.getElementById('themeText');
       if (isDarkTheme) {
         iconEl.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+        textEl.innerText = 'Light';
       } else {
         iconEl.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+        textEl.innerText = 'Dark';
       }
     }
 
@@ -737,7 +856,7 @@
       } else {
         document.body.classList.remove('dark-theme');
       }
-      updateThemeIcon();
+      updateThemeBtnUI();
       updateRadarMapTheme();
     }
 
@@ -746,7 +865,7 @@
       localStorage.setItem('lakeGardaTheme', isDarkTheme ? 'dark' : 'light');
       applySavedTheme();
       if (globalRawData.length > 0 || globalRealDeltaPoints.length > 0) {
-        renderDayView();
+        renderChart();
       }
     }
 
@@ -759,55 +878,161 @@
       { key: 'gfs_seamless', datasetIndex: 4 }
     ];
 
-    const LEGEND_LABELS_HTML = [
-      'Live<br>Delta',
-      'Meteo<br>Swiss',
-      'Meteo<br>France',
-      'ICON',
-      'GFS'
-    ];
-
-    const todayMidnight = new Date();
-    todayMidnight.setHours(0, 0, 0, 0);
-    const minAllowedMidnight = new Date(todayMidnight.getTime() - (1 * 24 * 3600 * 1000)).getTime();
-    const maxAllowedMidnight = new Date(todayMidnight.getTime() + (5 * 24 * 3600 * 1000)).getTime();
-    let selectedDayMidnight = todayMidnight.getTime();
-
-    function resetMobileViewportZoom() {
-      window.scrollTo(0, 0);
-      const metaViewport = document.querySelector('meta[name="viewport"]');
-      if (!metaViewport) return;
-
-      const normalContent = 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes';
-      metaViewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
-
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          metaViewport.setAttribute('content', normalContent);
-        }, 50);
-      });
+    function clampLightboxPan() {
+      const stage = document.getElementById('lightboxPanStage');
+      if (!stage) return;
+      if (lbScale <= 1) {
+        lbScale = 1;
+        lbTranslateX = 0;
+        lbTranslateY = 0;
+        return;
+      }
+      const maxOffsetX = Math.max(80, ((lbScale - 1) * stage.clientWidth) * 0.65);
+      const maxOffsetY = Math.max(80, ((lbScale - 1) * stage.clientHeight) * 0.65);
+      lbTranslateX = Math.max(-maxOffsetX, Math.min(maxOffsetX, lbTranslateX));
+      lbTranslateY = Math.max(-maxOffsetY, Math.min(maxOffsetY, lbTranslateY));
     }
+
+    function applyLightboxTransform() {
+      const imgEl = document.getElementById('lightboxImg');
+      const resetBtn = document.getElementById('lightboxZoomResetBtn');
+      clampLightboxPan();
+      if (imgEl) {
+        imgEl.style.transform = `translate3d(${lbTranslateX}px, ${lbTranslateY}px, 0) scale(${lbScale})`;
+      }
+      if (resetBtn) {
+        resetBtn.innerText = `${Math.round(lbScale * 100)}%`;
+      }
+    }
+
+    function resetLightboxTransform() {
+      lbScale = 1;
+      lbTranslateX = 0;
+      lbTranslateY = 0;
+      lbPinchStartDist = 0;
+      lbIsPanning = false;
+      applyLightboxTransform();
+    }
+
+    function zoomLightboxStep(delta) {
+      lbScale = Math.max(1, Math.min(4, Number((lbScale + delta).toFixed(2))));
+      applyLightboxTransform();
+    }
+
+    function getTouchDistance(touches) {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    function initLightboxGestures() {
+      const stage = document.getElementById('lightboxPanStage');
+      if (!stage) return;
+
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          lbIsPanning = false;
+          lbPinchStartDist = getTouchDistance(e.touches);
+          lbPinchStartScale = lbScale;
+        } else if (e.touches.length === 1) {
+          const now = Date.now();
+          if (now - lbLastTapTime < 280) {
+            e.preventDefault();
+            if (lbScale > 1) {
+              resetLightboxTransform();
+            } else {
+              lbScale = 2.2;
+              applyLightboxTransform();
+            }
+            lbLastTapTime = 0;
+            return;
+          }
+          lbLastTapTime = now;
+
+          if (lbScale > 1) {
+            lbIsPanning = true;
+            lbPanStartX = e.touches[0].clientX - lbTranslateX;
+            lbPanStartY = e.touches[0].clientY - lbTranslateY;
+          }
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && lbPinchStartDist > 0) {
+          e.preventDefault();
+          const currentDist = getTouchDistance(e.touches);
+          const nextScale = lbPinchStartScale * (currentDist / lbPinchStartDist);
+          lbScale = Math.max(1, Math.min(4, Number(nextScale.toFixed(2))));
+          applyLightboxTransform();
+        } else if (e.touches.length === 1 && lbIsPanning && lbScale > 1) {
+          e.preventDefault();
+          lbTranslateX = e.touches[0].clientX - lbPanStartX;
+          lbTranslateY = e.touches[0].clientY - lbPanStartY;
+          applyLightboxTransform();
+        }
+      }, { passive: false });
+
+      stage.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) {
+          lbPinchStartDist = 0;
+        }
+        if (e.touches.length === 0) {
+          lbIsPanning = false;
+          if (lbScale <= 1.02) {
+            resetLightboxTransform();
+          }
+        }
+      });
+
+      stage.addEventListener('mousedown', (e) => {
+        if (lbScale <= 1) return;
+        e.preventDefault();
+        lbIsPanning = true;
+        stage.classList.add('is-dragging');
+        lbPanStartX = e.clientX - lbTranslateX;
+        lbPanStartY = e.clientY - lbTranslateY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!lbIsPanning || lbScale <= 1) return;
+        lbTranslateX = e.clientX - lbPanStartX;
+        lbTranslateY = e.clientY - lbPanStartY;
+        applyLightboxTransform();
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!lbIsPanning) return;
+        lbIsPanning = false;
+        stage.classList.remove('is-dragging');
+      });
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const step = e.deltaY < 0 ? 0.35 : -0.35;
+        zoomLightboxStep(step);
+      }, { passive: false });
+    }
+
+    initLightboxGestures();
 
     function openLightbox(imgSrc, title) {
       const imgEl = document.getElementById('lightboxImg');
       imgEl.dataset.baseSrc = imgSrc.split('?')[0];
-      imgEl.src = '';
       imgEl.src = imgSrc;
       document.getElementById('lightboxTitle').innerText = title;
+      resetLightboxTransform();
       document.getElementById('lightboxOverlay').style.display = 'flex';
-      document.body.style.overflow = 'hidden';
     }
 
     function closeLightbox(event) {
+      resetLightboxTransform();
       document.getElementById('lightboxOverlay').style.display = 'none';
-      document.body.style.overflow = '';
-      resetMobileViewportZoom();
     }
 
     function closeLightboxDirect() {
+      resetLightboxTransform();
       document.getElementById('lightboxOverlay').style.display = 'none';
-      document.body.style.overflow = '';
-      resetMobileViewportZoom();
     }
 
     function openRadarLightbox() {
@@ -817,77 +1042,15 @@
         radarIframe.src = targetUrl;
       }
       document.getElementById('radarLightboxOverlay').style.display = 'flex';
-      document.body.style.overflow = 'hidden';
     }
 
     function closeRadarLightbox(event) {
       document.getElementById('radarLightboxOverlay').style.display = 'none';
-      document.body.style.overflow = '';
-      resetMobileViewportZoom();
     }
 
     function closeRadarLightboxDirect() {
       document.getElementById('radarLightboxOverlay').style.display = 'none';
-      document.body.style.overflow = '';
-      resetMobileViewportZoom();
     }
-
-    let touchStartX = 0, touchStartY = 0, touchEndX = 0, touchEndY = 0;
-    const swipeArea = document.getElementById('swipeArea');
-
-    swipeArea.addEventListener('touchstart', (e) => {
-      touchStartX = e.changedTouches[0].screenX;
-      touchStartY = e.changedTouches[0].screenY;
-    }, { passive: true });
-
-    swipeArea.addEventListener('touchend', (e) => {
-      const lightbox = document.getElementById('lightboxOverlay');
-      const radarLightbox = document.getElementById('radarLightboxOverlay');
-      if ((lightbox && lightbox.style.display === 'flex') || (radarLightbox && radarLightbox.style.display === 'flex')) {
-        return;
-      }
-
-      touchEndX = e.changedTouches[0].screenX;
-      touchEndY = e.changedTouches[0].screenY;
-      handleSwipe();
-    }, { passive: true });
-
-    function handleSwipe() {
-      const diffX = touchEndX - touchStartX;
-      const diffY = touchEndY - touchStartY;
-      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
-        if (diffX < 0) nextDay();
-        else prevDay();
-      }
-    }
-
-    function prevDay() {
-      let target = selectedDayMidnight - (24 * 3600 * 1000);
-      if (target >= minAllowedMidnight) {
-        selectedDayMidnight = target;
-        renderTimelineBar();
-        renderDayView();
-      }
-    }
-
-    function nextDay() {
-      let target = selectedDayMidnight + (24 * 3600 * 1000);
-      if (target <= maxAllowedMidnight) {
-        selectedDayMidnight = target;
-        renderTimelineBar();
-        renderDayView();
-      }
-    }
-
-    const svgIcons = {
-      sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-      moon: '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      cloudSun: '<svg viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m-7.07-3.07l.71.71m12.72 0l.71-.71M3 12h1m16 0h1M5.64 6.34l.7.7m11.32 0l.7-.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M17 18H9a4 4 0 0 1-.38-7.98 5 5 0 0 1 9.76 1.48A3 3 0 0 1 17 18z" fill="currentColor"/></svg>',
-      cloudMoon: '<svg viewBox="0 0 24 24"><path d="M17 18H9a4 4 0 0 1-.38-7.98 5 5 0 0 1 9.76 1.48A3 3 0 0 1 17 18z" fill="currentColor"/></svg>',
-      cloud: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/></svg>',
-      rain: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M8 22l-1 2m6-2l-1 2m6-2l-1 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-      storm: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M13 14l-3 4h4l-3 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>'
-    };
 
     function parseLocalDate(isoString) {
       if (!isoString) return new Date();
@@ -909,15 +1072,15 @@
     function getVerticalHourlyStarsHTML(activeCount, isPast) {
       let html = '<div class="hourly-stars-vertical">';
       for (let i = 1; i <= 3; i++) {
-        let cls = 'star-off';
-        if (i <= activeCount) cls = isPast ? 'star-on-past' : 'star-on-future';
-        html += `<span class="${cls}">★</span>`;
+        let className = 'star-off';
+        if (i <= activeCount) className = isPast ? 'star-on-past' : 'star-on-future';
+        html += `<span class="${className}">★</span>`;
       }
       return html + '</div>';
     }
 
     function getTempBadgeStyle(temp) {
-      if (temp === null || isNaN(temp)) {
+      if (temp === null || temp === undefined || isNaN(temp)) {
         return isDarkTheme
           ? 'background-color: #162b4d; color: #94a3b8;'
           : 'background-color: #e2e8f0; color: #64748b;';
@@ -930,35 +1093,47 @@
       return `background-color: hsl(${hue}, 85%, 84%); color: hsl(${hue}, 95%, 22%);`;
     }
 
-    function isNightTime(ts) {
-      const dateOnly = new Date(ts);
-      dateOnly.setHours(0, 0, 0, 0);
-      const dayMidnight = dateOnly.getTime();
-      let sunriseTs = null, sunsetTs = null;
+    const svgIcons = {
+      sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      moon: '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      cloudSun: '<svg viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m-7.07-3.07l.71.71m12.72 0l.71-.71M3 12h1m16 0h1M5.64 6.34l.7.7m11.32 0l.7-.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M17 18H9a4 4 0 0 1-.38-7.98 5 5 0 0 1 9.76 1.48A3 3 0 0 1 17 18z" fill="currentColor"/></svg>',
+      cloudMoon: '<svg viewBox="0 0 24 24"><path d="M17 18H9a4 4 0 0 1-.38-7.98 5 5 0 0 1 9.76 1.48A3 3 0 0 1 17 18z" fill="currentColor"/></svg>',
+      cloud: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/></svg>',
+      fog: '<svg viewBox="0 0 24 24"><path d="M3 10h18M3 14h18M5 18h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      rain: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M8 22l-1 2m6-2l-1 2m6-2l-1 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      snow: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M10 22v2m4-2v2m-6-4l2 2m4-2l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+      storm: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M13 14l-3 4h4l-3 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>'
+    };
 
-      if (globalSunData.sunrises && globalSunData.sunsets) {
-        for (let i = 0; i < globalSunData.sunrises.length; i++) {
-          const sDate = new Date(globalSunData.sunrises[i]);
-          sDate.setHours(0, 0, 0, 0);
-          if (sDate.getTime() === dayMidnight) {
-            sunriseTs = globalSunData.sunrises[i];
-            sunsetTs = globalSunData.sunsets[i];
-            break;
-          }
+    function isNightTime(timestamp, sunrises, sunsets) {
+      if (!sunrises || !sunsets || sunrises.length === 0 || sunsets.length === 0) {
+        const hour = new Date(timestamp).getHours();
+        return hour < 6 || hour >= 20;
+      }
+      let targetSunrise = sunrises[0];
+      let targetSunset = sunsets[0];
+      let minDiff = Math.abs(timestamp - targetSunrise);
+
+      for (let i = 0; i < sunrises.length; i++) {
+        let diffS = Math.abs(timestamp - sunrises[i]);
+        if (diffS < minDiff) {
+          minDiff = diffS;
+          targetSunrise = sunrises[i];
+          targetSunset = sunsets[i];
         }
       }
-      if (sunriseTs != null && sunsetTs != null) return ts < sunriseTs || ts >= sunsetTs;
-      const hour = new Date(ts).getHours();
-      return hour < 6 || hour >= 20;
+      return timestamp < targetSunrise || timestamp > targetSunset;
     }
 
-    function getWeatherSvg(code, ts) {
+    function getWeatherSvg(code, timestamp) {
       if (code === undefined || code === null) return '—';
-      const night = isNightTime(ts);
+      const night = isNightTime(timestamp, globalSunData.sunrises, globalSunData.sunsets);
       if (code === 0) return night ? svgIcons.moon : svgIcons.sun;
       if (code === 1 || code === 2) return night ? svgIcons.cloudMoon : svgIcons.cloudSun;
       if (code === 3) return svgIcons.cloud;
-      if (code >= 51 && code <= 67) return svgIcons.rain;
+      if (code === 45 || code === 48) return svgIcons.fog;
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return svgIcons.rain;
+      if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return svgIcons.snow;
       if (code >= 95) return svgIcons.storm;
       return night ? svgIcons.cloudMoon : svgIcons.cloudSun;
     }
@@ -966,10 +1141,17 @@
     function updateHeaderLatestInfo(realDeltaArray) {
       const el = document.getElementById('valDeltaReale');
       if (!realDeltaArray || !Array.isArray(realDeltaArray) || realDeltaArray.length === 0) {
-        el.innerText = 'No Data'; latestDataTimestamp = null; return;
+        el.innerText = 'No Data';
+        latestDataTimestamp = null;
+        return;
       }
+      const nowMs = Date.now();
       const validItems = realDeltaArray
-        .filter(item => item && item.real_delta != null && !isNaN(item.real_delta))
+        .filter(item => {
+          if (!item || !item.time || item.real_delta == null || isNaN(item.real_delta)) return false;
+          const ts = new Date(item.time).getTime();
+          return !isNaN(ts) && ts <= nowMs;
+        })
         .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
 
       if (validItems.length > 0) {
@@ -979,40 +1161,98 @@
         const timeStr = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
         el.innerText = `${latest.real_delta > 0 ? '+' : ''}${latest.real_delta}hPa (${timeStr})`;
       } else {
-        el.innerText = 'Syncing...'; latestDataTimestamp = null;
+        el.innerText = 'Syncing...';
+        latestDataTimestamp = null;
       }
     }
 
+    function setupCustomLegend(chart) {
+      const legendContainer = document.getElementById('customLegend');
+      legendContainer.innerHTML = '';
+
+      chart.data.datasets.forEach((dataset, index) => {
+        const item = document.createElement('div');
+        item.className = 'legend-btn';
+        const isHidden = !datasetVisibility[index];
+        item.style.opacity = isHidden ? '0.4' : '1';
+        item.innerHTML = `<span style="width:8px;height:8px;display:inline-block;border-radius:2px;background:${dataset.borderColor}"></span><span>${dataset.label}</span>`;
+        item.onclick = () => {
+          datasetVisibility[index] = !datasetVisibility[index];
+          const meta = chart.getDatasetMeta(index);
+          meta.hidden = !datasetVisibility[index];
+          item.style.opacity = datasetVisibility[index] ? '1' : '0.4';
+          chart.update();
+        };
+        legendContainer.appendChild(item);
+      });
+
+      const sunriseBtn = document.createElement('div');
+      sunriseBtn.className = 'legend-btn';
+      sunriseBtn.style.opacity = showSunriseLines ? '1' : '0.4';
+      sunriseBtn.innerHTML = '<span style="width:8px;height:8px;display:inline-block;border-radius:2px;background:#eab308"></span><span>Sunrise</span>';
+      sunriseBtn.onclick = () => {
+        showSunriseLines = !showSunriseLines;
+        sunriseBtn.style.opacity = showSunriseLines ? '1' : '0.4';
+        chart.update();
+      };
+      legendContainer.appendChild(sunriseBtn);
+
+      const sunsetBtn = document.createElement('div');
+      sunsetBtn.className = 'legend-btn';
+      sunsetBtn.style.opacity = showSunsetLines ? '1' : '0.4';
+      sunsetBtn.innerHTML = '<span style="width:8px;height:8px;display:inline-block;border-radius:2px;background:#f97316"></span><span>Sunset</span>';
+      sunsetBtn.onclick = () => {
+        showSunsetLines = !showSunsetLines;
+        sunsetBtn.style.opacity = showSunsetLines ? '1' : '0.4';
+        chart.update();
+      };
+      legendContainer.appendChild(sunsetBtn);
+    }
+
+    function syncHorizontalScrolls() {
+      const chartScroll = document.getElementById('chartScrollContainer');
+      const hourlyScroll = document.getElementById('hourlyScrollContainer');
+      if (!chartScroll || !hourlyScroll) return;
+
+      let syncing = false;
+      chartScroll.addEventListener('scroll', () => {
+        if (syncing) return;
+        syncing = true;
+        hourlyScroll.scrollLeft = chartScroll.scrollLeft;
+        syncing = false;
+      });
+      hourlyScroll.addEventListener('scroll', () => {
+        if (syncing) return;
+        syncing = true;
+        chartScroll.scrollLeft = hourlyScroll.scrollLeft;
+        syncing = false;
+      });
+    }
+
+    syncHorizontalScrolls();
+
     async function loadAllData() {
       try {
-        const resMain = await fetch(API_URL + '?_=' + Date.now());
-        const jsonMain = await resMain.json();
+        const responseMain = await fetch(API_URL + '?_=' + new Date().getTime());
+        if (!responseMain.ok) throw new Error('Main server network error');
+        const jsonMain = await responseMain.json();
 
-        let realDeltaArray = jsonMain.real_delta ? (Array.isArray(jsonMain.real_delta) ? jsonMain.real_delta : (jsonMain.real_delta.data || [])) : [];
+        let realDeltaArray = [];
+        if (jsonMain.real_delta) {
+          realDeltaArray = Array.isArray(jsonMain.real_delta) ? jsonMain.real_delta : (jsonMain.real_delta.data || []);
+        }
+
         updateHeaderLatestInfo(realDeltaArray);
 
+        const nowMs = Date.now();
         globalRealDeltaPoints = realDeltaArray
           .filter(item => item && item.time && item.real_delta != null && !isNaN(item.real_delta))
           .map(item => ({
             time: new Date(item.time).getTime(),
             real_delta: Number(item.real_delta)
           }))
-          .filter(pt => !isNaN(pt.time))
+          .filter(pt => !isNaN(pt.time) && pt.time <= nowMs)
           .sort((a, b) => a.time - b.time);
-
-        if (jsonMain.weather_info && jsonMain.weather_info.hourly) {
-          globalOpenMeteoData = {
-            times: jsonMain.weather_info.hourly.time.map(t => parseLocalDate(t).getTime()),
-            temps: jsonMain.weather_info.hourly.temperature_2m,
-            codes: jsonMain.weather_info.hourly.weather_code
-          };
-          if (jsonMain.weather_info.daily && jsonMain.weather_info.daily.sunrise) {
-            globalSunData = {
-              sunrises: jsonMain.weather_info.daily.sunrise.map(t => parseLocalDate(t).getTime()),
-              sunsets: jsonMain.weather_info.daily.sunset.map(t => parseLocalDate(t).getTime())
-            };
-          }
-        }
 
         let realDeltaMap = {};
         globalRealDeltaPoints.forEach(pt => {
@@ -1022,25 +1262,39 @@
           realDeltaMap[tDateHour.getTime()] = pt.real_delta;
         });
 
+        if (jsonMain.weather_info && jsonMain.weather_info.hourly) {
+          const omJson = jsonMain.weather_info;
+          globalOpenMeteoData = {
+            times: omJson.hourly.time.map(t => parseLocalDate(t).getTime()),
+            temps: omJson.hourly.temperature_2m,
+            codes: omJson.hourly.weather_code
+          };
+
+          if (omJson.daily && omJson.daily.sunrise && omJson.daily.sunset) {
+            globalSunData = {
+              sunrises: omJson.daily.sunrise.map(t => parseLocalDate(t).getTime()),
+              sunsets: omJson.daily.sunset.map(t => parseLocalDate(t).getTime())
+            };
+          }
+        }
+
         const ghedi = jsonMain.ghedi_e_bolzano ? jsonMain.ghedi_e_bolzano[0] : null;
         const bolzano = jsonMain.ghedi_e_bolzano ? jsonMain.ghedi_e_bolzano[1] : null;
 
         if (ghedi && bolzano) {
-          globalRawData = ghedi.hourly.time.map((t, idx) => {
+          const times = ghedi.hourly.time;
+          globalRawData = times.map((t, idx) => {
             const dateObj = parseLocalDate(t);
             const exactTimeKey = dateObj.getTime();
-            const hourDateObj = new Date(dateObj);
-            hourDateObj.setMinutes(0, 0, 0);
-            const hourTimeKey = hourDateObj.getTime();
+            dateObj.setMinutes(0, 0, 0);
+            const hourTimeKey = dateObj.getTime();
 
-            const realVal = realDeltaMap[exactTimeKey] !== undefined
-              ? realDeltaMap[exactTimeKey]
-              : (realDeltaMap[hourTimeKey] !== undefined ? realDeltaMap[hourTimeKey] : null);
+            const realVal = realDeltaMap[exactTimeKey] !== undefined ? realDeltaMap[exactTimeKey] : (realDeltaMap[hourTimeKey] !== undefined ? realDeltaMap[hourTimeKey] : null);
 
             const gV = (k) => (ghedi.hourly[k] && ghedi.hourly[k][idx] != null && bolzano.hourly[k] && bolzano.hourly[k][idx] != null) ? parseFloat((ghedi.hourly[k][idx] - bolzano.hourly[k][idx]).toFixed(2)) : null;
 
             return {
-              time: exactTimeKey,
+              time: dateObj.getTime(),
               real_delta: realVal,
               meteoswiss_icon_ch1: gV('pressure_msl_meteoswiss_icon_ch1'),
               meteofrance_seamless: gV('pressure_msl_meteofrance_seamless'),
@@ -1051,105 +1305,129 @@
         }
 
         document.getElementById('loading').style.display = 'none';
-        renderTimelineBar();
-        renderDayView();
-      } catch (err) {
-        console.error(err);
-        document.getElementById('loading').innerText = 'Errore caricamento dati';
+        renderChart();
+      } catch (error) {
+        console.error('Critical error:', error);
+        document.getElementById('loading').innerText = 'Loading data error. Pull or refresh';
       }
     }
 
-    function renderTimelineBar() {
-      const container = document.getElementById('timelineBar');
-      container.innerHTML = '';
-      for (let t = minAllowedMidnight; t <= maxAllowedMidnight; t += 24 * 3600 * 1000) {
-        const dObj = new Date(t);
-        const isToday = t === todayMidnight.getTime(), isActive = t === selectedDayMidnight;
-        const btn = document.createElement('button');
-        btn.className = `timeline-day-btn${isToday ? ' today' : ''}${isActive ? ' active' : ''}`;
-        btn.innerText = dObj.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
-        btn.onclick = () => { selectedDayMidnight = t; renderTimelineBar(); renderDayView(); };
-        container.appendChild(btn);
+    function renderChart() {
+      if (chartInstance) chartInstance.destroy();
+
+      const nowTime = new Date().getTime();
+      const baseMinDate = new Date(nowTime - (24 * 60 * 60 * 1000));
+      baseMinDate.setMinutes(0, 0, 0);
+      baseMinDate.setHours(Math.floor(baseMinDate.getHours() / 3) * 3);
+      const minTime = baseMinDate.getTime();
+
+      const baseMaxDate = new Date(nowTime + (120 * 60 * 60 * 1000));
+      baseMaxDate.setMinutes(0, 0, 0);
+      let remHours = baseMaxDate.getHours() % 3;
+      if (remHours !== 0) baseMaxDate.setHours(baseMaxDate.getHours() + (3 - remHours));
+      let maxTime = baseMaxDate.getTime();
+
+      const fixed3hTicks = [];
+      let curr = new Date(minTime);
+      while (curr.getTime() <= maxTime) {
+        fixed3hTicks.push(curr.getTime());
+        curr.setHours(curr.getHours() + 3);
       }
-    }
+      if (fixed3hTicks.length > 0) maxTime = fixed3hTicks[fixed3hTicks.length - 1];
 
-    function renderDayView() {
-      const dayStart = selectedDayMidnight;
-      const dayEnd = dayStart + (24 * 3600 * 1000);
-      const ticks = [];
-      for (let t = dayStart; t <= dayEnd; t += 3 * 3600 * 1000) ticks.push(t);
-
-      const weekStart = minAllowedMidnight;
-      const weekEnd = maxAllowedMidnight + (24 * 3600 * 1000);
-
-      let realDelta = [], meteoSwiss = [], meteoFrance = [], iconSeamless = [], gfsSeamless = [];
-      let weekMaxAbs = 0;
+      const realDelta = [], meteoSwiss = [], meteoFrance = [], iconSeamless = [], gfsSeamless = [];
+      let maxAbsoluteValue = 0;
 
       globalRealDeltaPoints.forEach(pt => {
-        if (pt.time >= weekStart && pt.time <= weekEnd) {
-          weekMaxAbs = Math.max(weekMaxAbs, Math.abs(pt.real_delta));
-          if (pt.time >= dayStart && pt.time <= dayEnd) {
-            realDelta.push({ x: pt.time, y: pt.real_delta });
-          }
+        if (pt.time >= minTime && pt.time <= maxTime) {
+          maxAbsoluteValue = Math.max(maxAbsoluteValue, Math.abs(pt.real_delta));
+          realDelta.push({ x: pt.time, y: pt.real_delta });
         }
       });
 
       globalRawData.forEach(item => {
-        if (item.time >= weekStart && item.time <= weekEnd) {
-          if (item.meteoswiss_icon_ch1 != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.meteoswiss_icon_ch1));
-          if (item.meteofrance_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.meteofrance_seamless));
-          if (item.icon_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.icon_seamless));
-          if (item.gfs_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.gfs_seamless));
-
-          if (item.time >= dayStart && item.time <= dayEnd) {
-            if (item.meteoswiss_icon_ch1 != null) meteoSwiss.push({ x: item.time, y: item.meteoswiss_icon_ch1 });
-            if (item.meteofrance_seamless != null) meteoFrance.push({ x: item.time, y: item.meteofrance_seamless });
-            if (item.icon_seamless != null) iconSeamless.push({ x: item.time, y: item.icon_seamless });
-            if (item.gfs_seamless != null) gfsSeamless.push({ x: item.time, y: item.gfs_seamless });
-          }
+        const t = item.time;
+        if (t >= minTime && t <= maxTime) {
+          [item.meteoswiss_icon_ch1, item.meteofrance_seamless, item.icon_seamless, item.gfs_seamless].forEach(val => {
+            if (val != null) maxAbsoluteValue = Math.max(maxAbsoluteValue, Math.abs(val));
+          });
+          if (item.meteoswiss_icon_ch1 != null) meteoSwiss.push({ x: t, y: item.meteoswiss_icon_ch1 });
+          if (item.meteofrance_seamless != null) meteoFrance.push({ x: t, y: item.meteofrance_seamless });
+          if (item.icon_seamless != null) iconSeamless.push({ x: t, y: item.icon_seamless });
+          if (item.gfs_seamless != null) gfsSeamless.push({ x: t, y: item.gfs_seamless });
         }
       });
 
-      let limitY = Math.max(4, Math.ceil((weekMaxAbs + 0.5) / 2) * 2);
+      let limitY = Math.max(4, Math.ceil((maxAbsoluteValue + 0.25) / 2) * 2);
 
       const chartColors = {
-        labelWind: isDarkTheme ? '#94a3b8' : '#475569',
-        tickText: isDarkTheme ? '#cbd5e1' : '#334155',
+        bandEven: isDarkTheme ? 'rgba(17, 34, 64, 0.55)' : 'rgba(248, 250, 252, 0.7)',
+        bandOdd: isDarkTheme ? 'rgba(11, 23, 46, 0.95)' : 'rgba(241, 245, 249, 1)',
+        dayDivider: isDarkTheme ? '#3b669e' : '#94a3b8',
+        dayTitle: isDarkTheme ? '#f1f5f9' : '#0f172a',
         gridLine: isDarkTheme ? '#1b3154' : '#e2e8f0',
         zeroLine: isDarkTheme ? '#e2e8f0' : '#0f172a',
-        thresholdLine: isDarkTheme ? '#3b669e' : '#94a3b8',
+        thresholdLine: isDarkTheme ? '#3b669e' : '#64748b',
+        tickText: isDarkTheme ? '#cbd5e1' : '#334155',
+        axisTitle: isDarkTheme ? '#f1f5f9' : '#0f172a',
+        badgeBg: isDarkTheme ? '#1e3a5f' : '#525252',
+        badgeBorder: isDarkTheme ? '#38bdf8' : '#525252',
         liveDelta: isDarkTheme ? '#38bdf8' : '#0284c7',
         sunriseText: isDarkTheme ? '#fde047' : '#ca8a04',
         sunsetText: isDarkTheme ? '#fdba74' : '#c2410c'
       };
 
-      const customLinesPlugin = {
-        id: 'customLines',
-        afterDraw: (chart) => {
+      const customGridPlugin = {
+        id: 'customGrid',
+        beforeDraw: (chart) => {
           const xAxis = chart.scales.x, yAxis = chart.scales.y, ctx = chart.ctx;
           ctx.save();
-          ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = chartColors.labelWind; ctx.textAlign = 'left';
-          ctx.fillText('▲ ORA', xAxis.left + 8, yAxis.top + 16);
-          ctx.fillText('▼ PELER', xAxis.left + 8, yAxis.bottom - 8);
+          for (let i = 0; i < fixed3hTicks.length - 1; i++) {
+            const startTs = fixed3hTicks[i], endTs = fixed3hTicks[i + 1];
+            const startX = xAxis.getPixelForValue(startTs), endX = xAxis.getPixelForValue(endTs);
+            if (endX >= xAxis.left && startX <= xAxis.right) {
+              const dateObj = new Date(startTs);
+              const dayOfYear = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / (24 * 60 * 60 * 1000));
+              ctx.fillStyle = (dayOfYear % 2 === 0) ? chartColors.bandEven : chartColors.bandOdd;
+              ctx.fillRect(Math.max(startX, xAxis.left), yAxis.top, Math.min(endX, xAxis.right) - Math.max(startX, xAxis.left), yAxis.bottom - yAxis.top);
+            }
+          }
+          fixed3hTicks.forEach(ts => {
+            const date = new Date(ts), xPixel = xAxis.getPixelForValue(ts);
+            if (xPixel >= xAxis.left - 15 && xPixel <= xAxis.right + 15) {
+              if (date.getHours() === 0) {
+                ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
+                ctx.lineWidth = 1.2; ctx.strokeStyle = chartColors.dayDivider; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+                if (xPixel <= xAxis.right - 55) {
+                  ctx.fillStyle = chartColors.dayTitle; ctx.font = 'bold 11px sans-serif';
+                  ctx.fillText(date.toLocaleString('en-US', { weekday: 'short', day: 'numeric' }), xPixel + 5, yAxis.top + 13);
+                }
+              } else {
+                ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
+                ctx.lineWidth = 1; ctx.strokeStyle = chartColors.gridLine; ctx.stroke();
+              }
+            }
+          });
           ctx.restore();
         }
       };
 
-      const nowLinePlugin = {
-        id: 'nowLine',
+      const axisLabelsPlugin = {
+        id: 'axisLabels',
         afterDraw: (chart) => {
-          const xAxis = chart.scales.x, yAxis = chart.scales.y;
-          const nowTime = Date.now();
-          const xPixel = xAxis.getPixelForValue(nowTime);
-          if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
-            const ctx = chart.ctx;
-            ctx.save();
-            ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
-            ctx.lineWidth = 2; ctx.strokeStyle = '#ef4444'; ctx.setLineDash([3, 3]); ctx.stroke();
-            ctx.fillStyle = '#ef4444'; ctx.fillRect(xPixel - 15, yAxis.top - 2, 30, 14);
-            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9.5px sans-serif'; ctx.fillText('NOW', xPixel - 11, yAxis.top + 8);
-            ctx.restore();
-          }
+          const xAxis = chart.scales.x, yAxis = chart.scales.y, ctx = chart.ctx;
+          ctx.save();
+          const xPos = xAxis.left + 4;
+          const yPlus2 = yAxis.getPixelForValue(2);
+          ctx.fillStyle = chartColors.badgeBg; ctx.fillRect(xPos - 3, yPlus2 - 15, 40, 16);
+          ctx.strokeStyle = chartColors.badgeBorder; ctx.strokeRect(xPos - 3, yPlus2 - 15, 40, 16);
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('Ora', xPos + 7, yPlus2 - 3);
+
+          const yMinus2 = yAxis.getPixelForValue(-2);
+          ctx.fillStyle = chartColors.badgeBg; ctx.fillRect(xPos - 3, yMinus2 - 15, 44, 16);
+          ctx.strokeStyle = chartColors.badgeBorder; ctx.strokeRect(xPos - 3, yMinus2 - 15, 44, 16);
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('Pelèr', xPos + 4, yMinus2 - 3);
+          ctx.restore();
         }
       };
 
@@ -1163,7 +1441,7 @@
               const xPixel = xAxis.getPixelForValue(ts);
               if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
                 ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
-                ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+                ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = chartColors.sunriseText; ctx.font = '600 9px sans-serif';
                 ctx.fillText(`☀️ ${new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`, xPixel + 3, yAxis.bottom - 6);
               }
@@ -1174,7 +1452,7 @@
               const xPixel = xAxis.getPixelForValue(ts);
               if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
                 ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
-                ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(249, 115, 22, 0.85)'; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+                ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(249, 115, 22, 0.85)'; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = chartColors.sunsetText; ctx.font = '600 9px sans-serif';
                 ctx.fillText(`🌙 ${new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`, xPixel + 3, yAxis.bottom - 6);
               }
@@ -1184,195 +1462,152 @@
         }
       };
 
-      const alignUIElementsPlugin = { id: 'alignUIElements', afterLayout: (chart) => renderHourlyInfoBar(ticks, chart) };
+      const nowLinePlugin = {
+        id: 'nowLine',
+        afterDraw: (chart) => {
+          const xAxis = chart.scales.x, yAxis = chart.scales.y;
+          const xPixel = xAxis.getPixelForValue(nowTime);
+          if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
+            ctx.lineWidth = 2.2; ctx.strokeStyle = '#ef4444'; ctx.setLineDash([4, 4]); ctx.stroke();
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(xPixel - 16, yAxis.top - 2, 32, 15);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('NOW', xPixel - 12, yAxis.top + 9);
+            ctx.restore();
+          }
+        }
+      };
 
-      if (chartInstance) chartInstance.destroy();
+      const alignUIElementsPlugin = {
+        id: 'alignUIElements',
+        afterLayout: (chart) => {
+          renderHourlyInfoBar(globalRawData, chart, fixed3hTicks);
+        }
+      };
 
       const ctx = document.getElementById('timeChart').getContext('2d');
       chartInstance = new Chart(ctx, {
         type: 'line',
         data: {
           datasets: [
-            { label: 'Live Delta', data: realDelta, borderColor: chartColors.liveDelta, borderWidth: 3, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[0] },
-            { label: 'MeteoSwiss', data: meteoSwiss, borderColor: '#eab308', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[1] },
-            { label: 'MeteoFrance', data: meteoFrance, borderColor: '#10b981', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[2] },
-            { label: 'ICON', data: iconSeamless, borderColor: '#a78bfa', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[3] },
-            { label: 'GFS', data: gfsSeamless, borderColor: '#f97316', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[4] }
+            { label: 'Live Delta', data: realDelta, borderColor: chartColors.liveDelta, backgroundColor: chartColors.liveDelta, borderWidth: 3.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[0] },
+            { label: 'MeteoSwiss', data: meteoSwiss, borderColor: 'rgba(234, 179, 8, 0.9)', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[1] },
+            { label: 'MeteoFrance', data: meteoFrance, borderColor: 'rgba(16, 185, 129, 0.9)', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[2] },
+            { label: 'ICON', data: iconSeamless, borderColor: 'rgba(167, 139, 250, 0.9)', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[3] },
+            { label: 'GFS', data: gfsSeamless, borderColor: 'rgba(249, 115, 22, 0.9)', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[4] }
           ]
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
+          responsive: false,
+          maintainAspectRatio: false,
           interaction: { intersect: false, mode: 'index' },
           elements: { point: { radius: 0, hoverRadius: 0 } },
           plugins: { legend: { display: false }, tooltip: { enabled: false } },
           scales: {
             x: {
-              type: 'time', min: dayStart, max: dayEnd,
+              type: 'time', min: minTime, max: maxTime,
               time: { unit: 'hour', stepSize: 3 },
-              afterBuildTicks: (scale) => { scale.ticks = ticks.map(val => ({ value: val })); },
-              ticks: { autoSkip: false, maxRotation: 0, font: { size: 10, weight: '600' }, color: chartColors.tickText, callback: (val, index) => (index === 0 || new Date(val).getHours() === 0) ? '0h' : new Date(val).getHours() + 'h' },
-              grid: { color: chartColors.gridLine }
+              afterBuildTicks: (scale) => { scale.ticks = fixed3hTicks.map(val => ({ value: val })); },
+              ticks: { autoSkip: false, maxRotation: 0, font: { size: 11, weight: '600' }, color: chartColors.tickText, callback: (val) => new Date(val).getHours() + 'h' },
+              grid: { display: false }
             },
             y: {
               type: 'linear', position: 'left', min: -limitY, max: limitY,
-              ticks: { stepSize: 2, font: { size: 9.5, weight: '600' }, color: chartColors.tickText, callback: (v) => v === 0 ? '0 hPa' : `${v > 0 ? '+' : ''}${v} hPa` },
-              grid: { color: (c) => c.tick.value === 0 ? chartColors.zeroLine : (Math.abs(c.tick.value) === 2 ? chartColors.thresholdLine : chartColors.gridLine), lineWidth: (c) => Math.abs(c.tick.value) === 2 ? 1.5 : 1 }
+              grid: { color: (c) => c.tick.value === 0 ? chartColors.zeroLine : (Math.abs(c.tick.value) === 2 ? chartColors.thresholdLine : chartColors.gridLine), lineWidth: (c) => c.tick.value === 0 ? 2 : (Math.abs(c.tick.value) === 2 ? 1.4 : 1) },
+              ticks: { stepSize: 2, font: { size: 11, weight: '600' }, color: chartColors.tickText, callback: (val) => val === 0 ? '0' : `${val > 0 ? '+' : '-'}${Math.abs(val)}` },
+              title: { display: true, text: 'Delta (hPa)', font: { size: 11, weight: 'bold' }, color: chartColors.axisTitle }
             }
           }
         },
-        plugins: [customLinesPlugin, nowLinePlugin, sunLinesPlugin, alignUIElementsPlugin]
+        plugins: [customGridPlugin, axisLabelsPlugin, sunLinesPlugin, nowLinePlugin, alignUIElementsPlugin]
       });
-
       setupCustomLegend(chartInstance);
     }
 
-    function setupCustomLegend(chart) {
-      const container = document.getElementById('customLegend');
-      container.innerHTML = '';
-
-      for (let i = 0; i < 5; i++) {
-        container.appendChild(createDatasetLegendBtn(chart, i));
-      }
-
-      const sunriseBtn = document.createElement('div');
-      sunriseBtn.className = 'legend-btn';
-      sunriseBtn.style.borderBottomColor = '#eab308';
-      sunriseBtn.style.opacity = showSunriseLines ? '1' : '0.4';
-      sunriseBtn.innerHTML = '<span>Sunrise<br>Time</span>';
-      sunriseBtn.onclick = () => {
-        showSunriseLines = !showSunriseLines;
-        sunriseBtn.style.opacity = showSunriseLines ? '1' : '0.4';
-        chart.update();
-      };
-      container.appendChild(sunriseBtn);
-
-      const sunsetBtn = document.createElement('div');
-      sunsetBtn.className = 'legend-btn';
-      sunsetBtn.style.borderBottomColor = '#f97316';
-      sunsetBtn.style.opacity = showSunsetLines ? '1' : '0.4';
-      sunsetBtn.innerHTML = '<span>Sunset<br>Time</span>';
-      sunsetBtn.onclick = () => {
-        showSunsetLines = !showSunsetLines;
-        sunsetBtn.style.opacity = showSunsetLines ? '1' : '0.4';
-        chart.update();
-      };
-      container.appendChild(sunsetBtn);
-
-      const radarBtn = document.createElement('div');
-      radarBtn.className = 'legend-btn legend-radar-btn';
-      radarBtn.setAttribute('role', 'button');
-      radarBtn.setAttribute('aria-label', 'Apri Live Radar Meteo');
-      radarBtn.title = 'Apri Live Radar Meteo';
-      radarBtn.innerHTML = `
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="9"></circle>
-          <circle cx="12" cy="12" r="4.5"></circle>
-          <circle class="radar-core-dot" cx="12" cy="12" r="1.6"></circle>
-          <line class="radar-sweep-hand" x1="12" y1="12" x2="18.5" y2="5.5"></line>
-        </svg>
-        <span class="legend-radar-label">Live<br>Radar</span>
-      `;
-      radarBtn.onclick = () => openRadarLightbox();
-      container.appendChild(radarBtn);
-    }
-
-    function createDatasetLegendBtn(chart, datasetIndex) {
-      const ds = chart.data.datasets[datasetIndex];
-      const btn = document.createElement('div');
-      btn.className = 'legend-btn';
-      btn.style.borderBottomColor = ds.borderColor;
-      btn.style.opacity = datasetVisibility[datasetIndex] ? '1' : '0.4';
-      btn.innerHTML = `<span>${LEGEND_LABELS_HTML[datasetIndex]}</span>`;
-      btn.onclick = () => {
-        datasetVisibility[datasetIndex] = !datasetVisibility[datasetIndex];
-        const m = chart.getDatasetMeta(datasetIndex);
-        m.hidden = !datasetVisibility[datasetIndex];
-        btn.style.opacity = datasetVisibility[datasetIndex] ? '1' : '0.4';
-        chart.update();
-      };
-      return btn;
-    }
-
-    function renderHourlyInfoBar(ticks, chart) {
+    function renderHourlyInfoBar(rawData, chart, ticks) {
       const xAxis = chart.scales.x;
       if (!xAxis) return;
       const container = document.getElementById('hourlyInfoBar');
-      container.innerHTML = '';
-      const now = Date.now(), chartPaddingLeft = 5;
-
-      const labelsCol = document.createElement('div');
-      labelsCol.className = 'hourly-row-labels';
-      labelsCol.innerHTML = `
-        <span class="hourly-row-label hourly-label-stars">WIND<br>RATING</span>
-        <span class="hourly-row-label hourly-label-temp">TEMP °C</span>
-        <span class="hourly-row-label hourly-label-weather">WEATHER</span>
+      container.innerHTML = `
+        <div class="hourly-labels-sidebar">
+          <span class="row-label">Wind<br>Rate</span>
+          <span class="row-label">Temp °C</span>
+          <span class="row-label">Weather</span>
+        </div>
       `;
-      container.appendChild(labelsCol);
-
-      const firstStartT = ticks[0];
-      const firstTickX = xAxis.getPixelForValue(firstStartT) + chartPaddingLeft;
-      const labelOffset = Math.max(0, (labelsCol.offsetWidth || 38) + 2 - firstTickX);
+      const currentRealTime = Date.now();
 
       const activeModelKeys = MODEL_FIELDS
-        .filter(m => datasetVisibility[m.datasetIndex])
+        .filter(m => !chart.getDatasetMeta(m.datasetIndex).hidden)
         .map(m => m.key);
 
       for (let i = 0; i < ticks.length - 1; i++) {
         let startT = ticks[i], endT = ticks[i + 1];
-        let leftPixel = xAxis.getPixelForValue(startT) + chartPaddingLeft + labelOffset;
-        let rightPixel = xAxis.getPixelForValue(endT) + chartPaddingLeft + labelOffset;
+        let leftPixel = xAxis.getPixelForValue(startT), rightPixel = xAxis.getPixelForValue(endT);
         let width = rightPixel - leftPixel;
-        if (width <= 0) continue;
+        if (width <= 2) continue;
 
-        let matched = globalRawData.filter(item => item.time >= startT && item.time < endT);
-        let isPast = startT <= now;
+        let dateObj = new Date(startT);
+        let dayOfYear = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / (24 * 60 * 60 * 1000));
+        let colBgColor = isDarkTheme
+          ? ((dayOfYear % 2 === 0) ? 'rgba(17, 34, 64, 0.7)' : 'rgba(11, 23, 46, 0.95)')
+          : ((dayOfYear % 2 === 0) ? 'rgba(248, 250, 252, 0.7)' : 'rgba(241, 245, 249, 1)');
+
+        let matchedItems = rawData.filter(item => item.time >= startT && item.time < endT);
         let activeStars = 0;
+        let isPast = startT <= currentRealTime;
 
         if (isPast) {
-          let reals = globalRealDeltaPoints
+          let realVals = globalRealDeltaPoints
             .filter(pt => pt.time >= startT && pt.time < endT)
             .map(pt => pt.real_delta);
 
-          if (reals.length === 0 && matched.length > 0) {
-            reals = matched
-              .filter(m => m.real_delta != null && !isNaN(m.real_delta))
-              .map(m => Number(m.real_delta));
+          if (realVals.length === 0 && matchedItems.length > 0) {
+            realVals = matchedItems
+              .filter(item => item.real_delta != null && !isNaN(item.real_delta))
+              .map(item => Number(item.real_delta));
           }
 
-          if (reals.length > 0) {
-            activeStars = getActiveStarsCount(reals.reduce((a, b) => a + b, 0) / reals.length);
+          if (realVals.length > 0) {
+            activeStars = getActiveStarsCount(realVals.reduce((a, b) => a + b, 0) / realVals.length);
           }
         } else {
-          if (matched.length > 0 && activeModelKeys.length > 0) {
-            let models = [];
-            matched.forEach(m => {
+          if (matchedItems.length > 0 && activeModelKeys.length > 0) {
+            let vals = [];
+            matchedItems.forEach(item => {
               activeModelKeys.forEach(k => {
-                if (m[k] != null && !isNaN(m[k])) models.push(Number(m[k]));
+                if (item[k] != null && !isNaN(item[k])) vals.push(Number(item[k]));
               });
             });
-            if (models.length > 0) {
-              activeStars = getActiveStarsCount(models.reduce((a, b) => a + b, 0) / models.length);
+            if (vals.length > 0) {
+              activeStars = getActiveStarsCount(vals.reduce((a, b) => a + b, 0) / vals.length);
             }
           }
         }
 
-        let tempVal = null, weatherSvg = '—';
-        let omMatch = globalOpenMeteoData.times.map((t, idx) => (t >= startT && t < endT) ? idx : -1).filter(idx => idx !== -1);
-        if (omMatch.length > 0) {
-          let temps = omMatch.map(idx => globalOpenMeteoData.temps[idx]).filter(v => v != null);
-          if (temps.length) tempVal = Math.round(temps.reduce((a,b)=>a+b,0)/temps.length);
-          weatherSvg = getWeatherSvg(globalOpenMeteoData.codes[omMatch[0]], globalOpenMeteoData.times[omMatch[0]]);
+        let tempValue = null, tempText = '--', weatherSvgHtml = '—';
+        let omMatchedIndices = globalOpenMeteoData.times.map((t, idx) => (t >= startT && t < endT) ? idx : -1).filter(idx => idx !== -1);
+
+        if (omMatchedIndices.length > 0) {
+          let validTemps = omMatchedIndices.map(idx => globalOpenMeteoData.temps[idx]).filter(v => v != null);
+          if (validTemps.length > 0) {
+            tempValue = Math.round(validTemps.reduce((a, b) => a + b, 0) / validTemps.length);
+            tempText = `${tempValue}`;
+          }
+          let midIdx = omMatchedIndices[Math.floor(omMatchedIndices.length / 2)];
+          weatherSvgHtml = getWeatherSvg(globalOpenMeteoData.codes[midIdx], globalOpenMeteoData.times[midIdx]);
         }
 
         const col = document.createElement('div');
         col.className = 'hourly-col-wrapper';
         col.style.left = `${leftPixel}px`;
         col.style.width = `${width}px`;
-        if (i === 0) col.style.borderLeft = '1px dashed var(--border-main)';
+        col.style.backgroundColor = colBgColor;
         col.innerHTML = `
           ${getVerticalHourlyStarsHTML(activeStars, isPast)}
-          <span class="hourly-temp-badge" style="${getTempBadgeStyle(tempVal)}">${tempVal != null ? tempVal + '°' : '--'}</span>
-          <div class="hourly-weather-icon">${weatherSvg}</div>
+          <div><span class="hourly-temp-badge" style="${getTempBadgeStyle(tempValue)}">${tempText}</span></div>
+          <div class="hourly-weather-icon">${weatherSvgHtml}</div>
         `;
         container.appendChild(col);
       }
@@ -1429,7 +1664,7 @@
       });
     }
 
-    function runScheduledCycle() {
+    function runMobileRefreshCycle() {
       loadAllData();
       refreshAllMedia();
       scheduleNextRefresh();
@@ -1451,13 +1686,13 @@
       currentTargetTimestamp = now.getTime() + delayMs;
       updateNextUpdateTime(currentTargetTimestamp);
 
-      refreshTimeoutId = setTimeout(runScheduledCycle, delayMs);
+      refreshTimeoutId = setTimeout(runMobileRefreshCycle, delayMs);
     }
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && currentTargetTimestamp) {
         if (Date.now() >= currentTargetTimestamp) {
-          runScheduledCycle();
+          runMobileRefreshCycle();
         }
       }
     });
