@@ -177,6 +177,7 @@
       text-transform: uppercase;
       white-space: nowrap;
       line-height: 1.1;
+      margin: 0 auto;
     }
     .info-value {
       font-size: 0.58rem;
@@ -708,8 +709,8 @@
     let showSunsetLines = false;
     let datasetVisibility = [true, true, true, true, true];
     let latestDataTimestamp = null;
-    let nextRefreshTimestamp = null;
-    let countdownInterval = null;
+    let refreshTimeoutId = null;
+    let currentTargetTimestamp = null;
 
     function updateThemeIcon() {
       const iconEl = document.getElementById('themeIcon');
@@ -1413,32 +1414,53 @@
       refreshRadar();
     }
 
-    function startCountdown(targetTimestamp) {
-      nextRefreshTimestamp = targetTimestamp;
-      if (countdownInterval) clearInterval(countdownInterval);
-      countdownInterval = setInterval(() => {
-        const diff = nextRefreshTimestamp - Date.now();
-        if (diff <= 0) { document.getElementById('valCountdown').innerText = '00:00'; clearInterval(countdownInterval); return; }
-        const m = String(Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, '0');
-        const s = String(Math.floor((diff % (1000 * 60)) / 1000)).padStart(2, '0');
-        document.getElementById('valCountdown').innerText = `${m}:${s}`;
-      }, 1000);
+    function updateNextUpdateTime(targetTimestamp) {
+      const el = document.getElementById('valCountdown');
+      if (!el) return;
+      if (typeof targetTimestamp !== 'number' || !Number.isFinite(targetTimestamp)) {
+        el.innerText = '--:--';
+        return;
+      }
+      const nextDate = new Date(targetTimestamp);
+      el.innerText = nextDate.toLocaleTimeString('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    }
+
+    function runScheduledCycle() {
+      loadAllData();
+      refreshAllMedia();
+      scheduleNextRefresh();
     }
 
     function scheduleNextRefresh() {
+      if (refreshTimeoutId) {
+        clearTimeout(refreshTimeoutId);
+      }
+
       const now = new Date();
-      const slots = [{ m: 1, s: 0 }, { m: 16, s: 0 }, { m: 31, s: 0 }, { m: 46, s: 0 }];
+      const slots = [{ m: 0, s: 0 }, { m: 15, s: 0 }, { m: 30, s: 0 }, { m: 45, s: 0 }];
       const curSec = (now.getMinutes() * 60) + now.getSeconds() + (now.getMilliseconds() / 1000);
       let nextSec = slots.find(s => (s.m * 60 + s.s) > curSec);
-      let delayMs = nextSec ? ((nextSec.m * 60 + nextSec.s) - curSec) * 1000 : ((3600 + slots[0].m * 60) - curSec) * 1000;
+      let delayMs = nextSec
+        ? ((nextSec.m * 60 + nextSec.s) - curSec) * 1000
+        : ((3600 + slots[0].m * 60) - curSec) * 1000;
 
-      startCountdown(now.getTime() + delayMs);
-      setTimeout(() => {
-        loadAllData();
-        refreshAllMedia();
-        scheduleNextRefresh();
-      }, delayMs);
+      currentTargetTimestamp = now.getTime() + delayMs;
+      updateNextUpdateTime(currentTargetTimestamp);
+
+      refreshTimeoutId = setTimeout(runScheduledCycle, delayMs);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && currentTargetTimestamp) {
+        if (Date.now() >= currentTargetTimestamp) {
+          runScheduledCycle();
+        }
+      }
+    });
 
     loadAllData();
     refreshAllMedia();
