@@ -61,7 +61,7 @@
     }
     body {
       width: 100vw;
-      min-width: 1840px;
+      min-width: 1940px;
       min-height: 820px;
       background-color: var(--bg-body);
       display: flex;
@@ -73,9 +73,9 @@
       transition: background-color 0.2s ease;
     }
     .wrapper {
-      width: 1700px;
-      min-width: 1800px;
-      max-width: 1700px;
+      width: 1900px;
+      min-width: 1900px;
+      max-width: none;
       height: 1191px;
       min-height: 1191px;
       max-height: 1191px;
@@ -403,11 +403,11 @@
       gap: 2px;
     }
     .chart-container {
-      flex: 1 1 auto;
+      flex: 0 0 auto;
       width: 100%;
-      min-height: 500px;
-      max-height: 500px;
-      height: 500px;
+      min-height: 0;
+      max-height: 475px;
+      height: 475px;
       position: relative;
     }
     #loading {
@@ -426,8 +426,8 @@
       position: relative;
       margin-top: 4px;
       border-top: 1px solid var(--border-light);
-      border-bottom: 1px solid var(--border-light);
-      background: var(--bg-card);
+      border-bottom: none;
+      background: transparent;
       overflow: visible;
       display: flex;
       flex-direction: column;
@@ -440,6 +440,27 @@
     .hourly-band-section.main-band {
       height: 135px;
       border-bottom: 1px solid var(--border-main);
+    }
+    .stations-section-banner {
+      width: 100%;
+      height: 24px;
+      line-height: 24px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      background: #16a34a;
+      border-top: 1px solid #15803d;
+      border-bottom: 1px solid #15803d;
+      padding: 0 12px;
+      text-align: center;
+    }
+    body.dark-theme .stations-section-banner {
+      color: #f0fdf4;
+      background: #15803d;
+      border-top: 1px solid #16a34a;
+      border-bottom: 1px solid #16a34a;
     }
     .hourly-band-section.station-band {
       min-height: 36px;
@@ -477,9 +498,12 @@
       text-transform: uppercase;
       letter-spacing: 0.6px;
       color: var(--accent-blue);
-      background: var(--bg-subtle);
+      background: rgba(226, 232, 240, 0.55);
       border-bottom: 1px solid var(--border-light);
       padding-left: 84px;
+    }
+    body.dark-theme .station-band-header {
+      background: rgba(22, 43, 77, 0.55);
     }
     .station-band-rows {
       position: relative;
@@ -505,7 +529,7 @@
     .station-band-cols-layer {
       position: relative;
       width: 100%;
-      padding-left: 78px;
+      padding-left: 0;
     }
     .station-band-col-item {
       position: absolute;
@@ -1254,7 +1278,7 @@
       const sunriseBtn = document.createElement('div');
       sunriseBtn.className = 'legend-btn';
       sunriseBtn.style.opacity = showSunriseLines ? '1' : '0.4';
-      sunriseBtn.innerHTML = '<span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#eab308"></span><span>Sunrise</span>';
+      sunriseBtn.innerHTML = '<span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#eab308"></span><span>Dawn</span>';
       sunriseBtn.onclick = () => {
         showSunriseLines = !showSunriseLines;
         sunriseBtn.style.opacity = showSunriseLines ? '1' : '0.4';
@@ -1265,7 +1289,7 @@
       const sunsetBtn = document.createElement('div');
       sunsetBtn.className = 'legend-btn';
       sunsetBtn.style.opacity = showSunsetLines ? '1' : '0.4';
-      sunsetBtn.innerHTML = '<span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#f97316"></span><span>Sunset</span>';
+      sunsetBtn.innerHTML = '<span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#f97316"></span><span>Dask</span>';
       sunsetBtn.onclick = () => {
         showSunsetLines = !showSunsetLines;
         sunsetBtn.style.opacity = showSunsetLines ? '1' : '0.4';
@@ -1468,16 +1492,25 @@
         afterDraw: (chart) => {
           const xAxis = chart.scales.x, yAxis = chart.scales.y, ctx = chart.ctx;
           ctx.save();
-          const xPos = xAxis.left + 5;
-          const yPlus2 = yAxis.getPixelForValue(2);
-          ctx.fillStyle = chartColors.badgeBg; ctx.fillRect(xPos - 4, yPlus2 - 16, 44, 18);
-          ctx.strokeStyle = chartColors.badgeBorder; ctx.strokeRect(xPos - 4, yPlus2 - 16, 44, 18);
-          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('Ora', xPos + 8, yPlus2 - 3);
+          const xPos = xAxis.left + 4;
+          const topEdgeY = yAxis.top + 20;
+          const bottomEdgeY = yAxis.bottom - 18;
 
-          const yMinus2 = yAxis.getPixelForValue(-2);
-          ctx.fillStyle = chartColors.badgeBg; ctx.fillRect(xPos - 4, yMinus2 - 16, 48, 18);
-          ctx.strokeStyle = chartColors.badgeBorder; ctx.strokeRect(xPos - 4, yMinus2 - 16, 48, 18);
-          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('Pelèr', xPos + 5, yMinus2 - 3);
+          ctx.fillStyle = chartColors.badgeBg;
+          ctx.fillRect(xPos, topEdgeY, 44, 18);
+          ctx.strokeStyle = chartColors.badgeBorder;
+          ctx.strokeRect(xPos, topEdgeY, 44, 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('Ora', xPos + 12, topEdgeY + 13);
+
+          ctx.fillStyle = chartColors.badgeBg;
+          ctx.fillRect(xPos, bottomEdgeY, 48, 18);
+          ctx.strokeStyle = chartColors.badgeBorder;
+          ctx.strokeRect(xPos, bottomEdgeY, 48, 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('Pelèr', xPos + 9, bottomEdgeY + 13);
           ctx.restore();
         }
       };
@@ -1681,7 +1714,8 @@
         const startT = ticks[i];
         const endT = ticks[i + 1];
         const leftPixel = xAxis.getPixelForValue(startT);
-        const rightPixel = xAxis.getPixelForValue(endT);
+        const rawRightPixel = xAxis.getPixelForValue(endT);
+        const rightPixel = (i === ticks.length - 2 && xAxis.right > rawRightPixel) ? xAxis.right : rawRightPixel;
         const width = rightPixel - leftPixel;
         if (width <= 2) continue;
 
@@ -1783,7 +1817,8 @@
 
       for (let i = 0; i < ticks.length - 1; i++) {
         let startT = ticks[i], endT = ticks[i + 1];
-        let leftPixel = xAxis.getPixelForValue(startT), rightPixel = xAxis.getPixelForValue(endT);
+        let leftPixel = xAxis.getPixelForValue(startT), rawRightPixel = xAxis.getPixelForValue(endT);
+        let rightPixel = (i === ticks.length - 2 && xAxis.right > rawRightPixel) ? xAxis.right : rawRightPixel;
         let width = rightPixel - leftPixel;
         if (width <= 2) continue;
 
@@ -1848,10 +1883,20 @@
         `;
       }
 
+      const stationsBannerHtml = `<div class="stations-section-banner">Additional Weather Forecasts Data</div>`;
       const bolzanoBandHtml = buildStationBandHtml('Bolzano', 'bolzano', chart, ticks, currentRealTime);
       const ghediBandHtml = buildStationBandHtml('Ghedi', 'ghedi', chart, ticks, currentRealTime);
 
       function getActualBarHeight() {
+        const barRect = container.getBoundingClientRect();
+        let maxBottomOffset = 0;
+        Array.from(container.children).forEach(el => {
+          if (el.classList.contains('hourly-continuous-highlight')) return;
+          const r = el.getBoundingClientRect();
+          const relBottom = r.bottom - barRect.top;
+          if (relBottom > maxBottomOffset) maxBottomOffset = relBottom;
+        });
+        if (maxBottomOffset > 0) return Math.ceil(maxBottomOffset);
         const innerHeight = Array.from(container.children)
           .filter(el => !el.classList.contains('hourly-continuous-highlight'))
           .reduce((sum, el) => sum + el.offsetHeight, 0);
@@ -1886,9 +1931,11 @@
         const bandWidth = rightPx - leftPx;
         if (bandWidth <= 2 || rightPx < xAxis.left || leftPx > xAxis.right) return;
 
-        const actualBarHeight = getActualBarHeight();
+        const actualBarHeight = Math.max(getActualBarHeight(), container.clientHeight, container.scrollHeight);
         const highlightEl = document.createElement('div');
         highlightEl.className = 'hourly-continuous-highlight';
+        highlightEl.style.top = '0px';
+        highlightEl.style.bottom = '0px';
         highlightEl.style.left = `${leftPx}px`;
         highlightEl.style.width = `${bandWidth}px`;
         highlightEl.style.height = `${actualBarHeight}px`;
@@ -1922,13 +1969,13 @@
           </div>
           ${mainColsHtml}
         </div>
+        ${stationsBannerHtml}
         ${bolzanoBandHtml}
         ${ghediBandHtml}
       `;
 
-      const maxBarHeight = 591;
-      container.style.minHeight = `${maxBarHeight}px`;
-      container.style.height = `${maxBarHeight}px`;
+      container.style.minHeight = '0px';
+      container.style.height = 'auto';
 
       syncRightSidebarHeight();
       syncContinuousHighlight();
