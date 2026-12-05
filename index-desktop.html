@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lake Garda Wind Forecast - Live Pressure Delta</title>
   <!-- Chart.js + Adapter Luxon -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -12,12 +12,13 @@
     :root {
       --bg-body: #eef2f6;
       --bg-wrapper: #f1f5f9;
+      --wrapper-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
       --bg-card: #f8fafc;
       --bg-subtle: #e2e8f0;
-      --bg-spot-item: #ffffff;
       --bg-img-box: #e2e8f0;
       --border-light: #dce3ec;
       --border-main: #cbd5e1;
+      --border-hover: #94a3b8;
       --text-primary: #0f172a;
       --text-secondary: #1e293b;
       --text-muted: #475569;
@@ -28,19 +29,18 @@
       --star-future: #d97706;
       --star-off: #cbd5e1;
       --svg-icon: #475569;
-      --today-bg: #fee2e2;
-      --today-text: #991b1b;
     }
 
     body.dark-theme {
-      --bg-body: #081226;
+      --bg-body: #060e1f;
       --bg-wrapper: #0b172e;
+      --wrapper-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
       --bg-card: #112240;
       --bg-subtle: #162b4d;
-      --bg-spot-item: #112240;
       --bg-img-box: #081226;
       --border-light: #1b3154;
       --border-main: #233e6b;
+      --border-hover: #3b669e;
       --text-primary: #f1f5f9;
       --text-secondary: #e2e8f0;
       --text-muted: #94a3b8;
@@ -51,8 +51,6 @@
       --star-future: #fbbf24;
       --star-off: #233e6b;
       --svg-icon: #cbd5e1;
-      --today-bg: rgba(239, 68, 68, 0.22);
-      --today-text: #fca5a5;
     }
 
     * {
@@ -62,203 +60,195 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     body {
-      width: 100%;
-      min-height: 100vh;
+      width: 100vw;
+      min-width: 1840px;
+      min-height: 820px;
       background-color: var(--bg-body);
       display: flex;
-      flex-direction: column;
-      padding: 0;
-      margin: 0;
-      touch-action: manipulation;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 10px 0 14px 0;
+      overflow-x: auto;
+      overflow-y: auto;
       transition: background-color 0.2s ease;
     }
     .wrapper {
-      width: 100%;
-      max-width: none;
-      flex: 1;
+      width: 1700px;
+      min-width: 1800px;
+      max-width: 1700px;
+      height: 1191px;
+      min-height: 1191px;
+      max-height: 1191px;
       display: flex;
       flex-direction: column;
       background: var(--bg-wrapper);
-      padding: 10px 0;
-      touch-action: pan-y manipulation;
-      transition: background-color 0.2s ease;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--wrapper-shadow);
+      border: 1px solid var(--border-light);
+      position: relative;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
-    .header, .legends-bar, .chart-container {
-      padding-left: 5px;
-      padding-right: 5px;
+    @media screen and (max-width: 1600px) {
+      body {
+        min-width: 1080px;
+        align-items: flex-start;
+        padding-top: 10px;
+      }
+      .wrapper {
+        zoom: 0.70;
+      }
     }
     .header {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 2px;
-      border-bottom: 1px solid var(--border-light);
-      padding-bottom: 6px;
-    }
-    .header-top {
-      display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-    }
-    .header-left {
-      min-width: 0;
-      flex: 1;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 8px;
     }
     .header-left h2 {
-      font-size: 1.0rem;
+      font-size: 1.35rem;
       font-weight: 700;
       color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .header-left p {
-      font-size: 0.7rem;
+      font-size: 0.9rem;
       font-weight: 500;
       color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin-top: 3px;
     }
     .header-controls {
       display: flex;
       align-items: stretch;
-      gap: 4px;
-      flex-shrink: 0;
+      gap: 10px;
     }
-    .legend-theme-btn {
-      flex-direction: column;
-      gap: 1px;
-      padding: 3px 2px;
-      color: var(--text-primary);
-      transition: background-color 0.15s ease, transform 0.1s ease;
+    .theme-toggle-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 8px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      transition: all 0.2s ease;
+      user-select: none;
     }
-    .legend-theme-btn:active {
-      transform: scale(0.95);
+    .theme-toggle-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-hover);
     }
-    .legend-theme-btn svg {
-      width: 12px;
-      height: 12px;
+    .theme-toggle-btn svg {
+      width: 15px;
+      height: 15px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 2.2;
+      stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
-      flex-shrink: 0;
     }
     .header-right-unified {
       background: var(--bg-card);
       border: 1px solid var(--border-main);
-      border-radius: 6px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
-      padding: 3px 6px;
-      gap: 6px;
-      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      overflow: hidden;
     }
     .info-section {
+      padding: 6px 14px;
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
+      align-items: center;
       justify-content: center;
-      gap: 1px;
     }
-    .info-section-bordered {
-      border-left: 1px solid var(--border-main);
-      padding-left: 6px;
+    .info-section:not(:last-child) {
+      border-right: 1px solid var(--border-main);
     }
     .info-label {
-      font-size: 0.48rem;
+      font-size: 0.7rem;
       font-weight: 700;
       color: var(--text-label);
       text-transform: uppercase;
-      white-space: nowrap;
-      line-height: 1.1;
-      margin: 0 auto;
+      letter-spacing: 0.5px;
     }
     .info-value {
-      font-size: 0.58rem;
+      font-size: 0.85rem;
       font-weight: 800;
       color: var(--accent-blue);
-      white-space: nowrap;
-      line-height: 1.15;
     }
 .info-value-countdown {
-  font-size: 0.58rem;
+  font-size: 0.85rem; /* 0.85rem su desktop */
   font-weight: 800;
   color: var(--text-countdown);
   white-space: nowrap;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   text-transform: none;
-    margin: 0 auto;
 }
-
-    .legends-bar {
-      display: flex;
-      flex-direction: row;
-      align-items: stretch;
-      justify-content: space-between;
-      gap: 4px;
-      margin-top: 5px;
-      margin-bottom: 7px;
-      width: 100%;
-    }
-    .legend-btn {
-      flex: 1;
-      min-width: 0;
-      background: var(--bg-card);
-      border: 1px solid var(--border-main);
-      border-bottom-width: 3px;
-      border-bottom-style: solid;
-      border-radius: 5px;
-      padding: 4px 1px;
+    .header-radar-btn {
+      position: relative;
+      background: rgba(2, 132, 199, 0.12);
+      border: 1px solid var(--accent-blue);
+      border-radius: 8px;
+      padding: 6px 14px;
       display: flex;
       align-items: center;
-      justify-content: center;
+      gap: 6px;
       cursor: pointer;
-      font-size: 0.48rem;
-      font-weight: 700;
-      line-height: 1.08;
-      text-align: center;
-      color: var(--text-secondary);
-      user-select: none;
-    }
-    .legend-sun-btn {
-      border-bottom: none;
-      background-image: linear-gradient(to right, #eab308 50%, #f97316 50%);
-      background-size: 100% 3px;
-      background-repeat: no-repeat;
-      background-position: bottom;
-    }
-    .legend-radar-btn {
-      position: relative;
-      border-color: var(--accent-blue);
-      border-bottom-color: var(--accent-blue);
-      background: rgba(2, 132, 199, 0.12);
+      font-size: 0.75rem;
+      font-weight: 800;
       color: var(--accent-blue);
-      flex-direction: column;
-      gap: 1px;
-      padding: 3px 2px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
       transition: background-color 0.15s ease, transform 0.1s ease;
-      animation: radarPulseLight 2.2s infinite ease-in-out;
+      user-select: none;
+      overflow: hidden;
     }
-    body.dark-theme .legend-radar-btn {
+    .header-radar-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: rgba(2, 132, 199, 0.18);
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      animation: radarInnerGlowLight 2.2s infinite ease-in-out;
+    }
+    body.dark-theme .header-radar-btn {
       background: rgba(56, 189, 248, 0.16);
-      animation: radarPulseDark 2.2s infinite ease-in-out;
     }
-    .legend-radar-btn:active {
-      transform: scale(0.95);
-      animation: none;
+    body.dark-theme .header-radar-btn::before {
+      background: rgba(56, 189, 248, 0.22);
+      animation: radarInnerGlowDark 2.2s infinite ease-in-out;
     }
-    .legend-radar-label {
+    .header-radar-btn > * {
+      position: relative;
+      z-index: 1;
+    }
+    .header-radar-btn:hover {
+      background: rgba(2, 132, 199, 0.2);
+    }
+    body.dark-theme .header-radar-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+    .header-radar-btn:active {
+      transform: scale(0.96);
+    }
+    .header-radar-label {
       display: inline-block;
       animation: radarTextPulse 1.6s ease-in-out infinite;
     }
-    .legend-radar-btn svg {
-      width: 12px;
-      height: 12px;
+    .header-radar-btn svg {
+      width: 15px;
+      height: 15px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2.2;
@@ -266,11 +256,11 @@
       stroke-linejoin: round;
       flex-shrink: 0;
     }
-    .legend-radar-btn .radar-sweep-hand {
+    .header-radar-btn .radar-sweep-hand {
       transform-origin: 12px 12px;
       animation: radarHandRotate 3s linear infinite;
     }
-    .legend-radar-btn .radar-core-dot {
+    .header-radar-btn .radar-core-dot {
       fill: currentColor;
       stroke: none;
       transform-origin: 12px 12px;
@@ -284,29 +274,25 @@
       }
       50% {
         opacity: 0.45;
-        transform: scale(0.93);
+        transform: scale(0.94);
       }
     }
 
-    @keyframes radarPulseLight {
+    @keyframes radarInnerGlowLight {
       0%, 100% {
-        box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.45);
-        transform: scale(1);
+        opacity: 0.25;
       }
       50% {
-        box-shadow: 0 0 0 4px rgba(2, 132, 199, 0);
-        transform: scale(1.03);
+        opacity: 0.9;
       }
     }
 
-    @keyframes radarPulseDark {
+    @keyframes radarInnerGlowDark {
       0%, 100% {
-        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5);
-        transform: scale(1);
+        opacity: 0.25;
       }
       50% {
-        box-shadow: 0 0 0 4px rgba(56, 189, 248, 0);
-        transform: scale(1.03);
+        opacity: 0.95;
       }
     }
 
@@ -320,38 +306,108 @@
       50% { opacity: 0.45; transform: scale(0.75); }
     }
 
-    .timeline-bar {
+    .legends-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: var(--bg-subtle);
-      border-top: 1px solid var(--border-main);
-      border-bottom: 1px solid var(--border-main);
-      padding: 3px 5px;
-      margin-bottom: 5px;
-      gap: 2px;
-      width: 100%;
+      gap: 12px;
+      margin-top: 4px;
+      margin-bottom: 10px;
     }
-    .timeline-day-btn {
+    .top-legend-container {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
       flex: 1;
-      background: transparent;
-      border: none;
-      border-radius: 4px;
-      padding: 4px 1px;
+      min-width: 0;
+    }
+    .legends-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .header-controls {
+      align-items: center;
+    }
+    .legend-btn,
+    .header-radar-btn,
+    .theme-toggle-btn {
+      height: 34px;
+      min-height: 34px;
+      max-height: 34px;
+      line-height: 1.1;
       text-align: center;
+      justify-content: center;
+      padding: 0 10px !important;
+      white-space: nowrap;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       cursor: pointer;
-      font-size: 0.6rem;
-      font-weight: 600;
-      color: var(--text-muted);
+      user-select: none;
       transition: all 0.15s ease;
     }
-    .timeline-day-btn.active { background: #0284c7; color: #ffffff; font-weight: 700; }
-    .timeline-day-btn.today { background: var(--today-bg); color: var(--today-text); font-weight: 700; }
-    .timeline-day-btn.today.active { background: #ef4444; color: #ffffff; font-weight: 700; }
-
-    .chart-container {
+    .legend-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      color: var(--text-secondary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .legend-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-hover);
+    }
+    .wrapper-split-layout {
+      display: flex;
+      align-items: stretch;
+      gap: 14px;
+      flex: 1;
       width: 100%;
-      height: 280px;
+      height: 100%;
+      min-height: 0;
+    }
+    .wrapper-left-main {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .right-sidebar-col {
+      width: 250px;
+      flex-shrink: 0;
+      align-self: stretch;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .next-update-right-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 8px;
+      padding: 8px 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .chart-container {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 500px;
+      max-height: 500px;
+      height: 500px;
       position: relative;
     }
     #loading {
@@ -359,56 +415,192 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 0.9rem;
+      font-size: 1rem;
       color: var(--text-muted);
       font-weight: 600;
       z-index: 10;
     }
-
     .hourly-info-bar {
       width: 100%;
-      height: 75px;
+      min-height: 135px;
       position: relative;
       margin-top: 4px;
       border-top: 1px solid var(--border-light);
       border-bottom: 1px solid var(--border-light);
       background: var(--bg-card);
-      overflow: hidden;
-      padding-left: 5px;
-      padding-right: 5px;
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      transition: none;
     }
-    .hourly-row-labels {
+    .hourly-band-section {
+      position: relative;
+      width: 100%;
+    }
+    .hourly-band-section.main-band {
+      height: 135px;
+      border-bottom: 1px solid var(--border-main);
+    }
+    .hourly-band-section.station-band {
+      min-height: 36px;
+    }
+    .hourly-band-section.station-band + .hourly-band-section.station-band {
+      margin-top: 6px;
+      border-top: 1px solid var(--border-main);
+    }
+    .hourly-labels-sidebar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 78px;
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      padding: 3px 4px 3px 6px;
+      z-index: 5;
+      text-align: left;
+      border-right: 1px solid var(--border-light);
+    }
+    .hourly-band-section.main-band .hourly-labels-sidebar {
+      padding: 23px 2px 7px 6px;
+      text-align: center;
+    }
+    .station-band-header {
+      position: relative;
+      z-index: 4;
+      height: 17px;
+      line-height: 17px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent-blue);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      padding-left: 84px;
+    }
+    .station-band-rows {
+      position: relative;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .hourly-band-section.station-band .hourly-labels-sidebar {
+      justify-content: flex-start;
+      padding: 2px 4px 2px 6px;
+      gap: 0;
+    }
+    .hourly-band-section.station-band .hourly-col-wrapper {
+      position: relative;
+      top: auto;
+      bottom: auto;
+      left: auto !important;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 2px 0;
+      gap: 0;
+    }
+    .station-band-cols-layer {
+      position: relative;
+      width: 100%;
+      padding-left: 78px;
+    }
+    .station-band-col-item {
       position: absolute;
       top: 0;
-      left: 5px;
       bottom: 0;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 3px 4px 1px;
-      z-index: 2;
-      pointer-events: none;
-      text-align: center;
+      justify-content: flex-start;
+      padding: 2px 0;
+      border-right: 1px dashed var(--border-light);
+      cursor: pointer;
+      transition: none;
     }
-    .hourly-row-label {
-      font-size: 0.48rem;
-      font-weight: 700;
+    .station-band-col-item:hover {
+      box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.55);
+    }
+    body.dark-theme .station-band-col-item:hover {
+      box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.55);
+    }
+    .row-label {
+      font-size: 0.64rem;
+      font-weight: 800;
       color: var(--text-muted);
-      line-height: 1.05;
-      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      line-height: 1.1;
+    }
+    .model-metric-row {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 17px;
+      padding: 0 3px;
+      font-size: 0.58rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      line-height: 1;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
     }
-    .hourly-label-stars {
-      height: 28.5px;
+    .model-metric-row.model-off {
+      opacity: 0.35;
     }
-    .hourly-label-temp {
-      height: 13.5px;
+    .hourly-col-wrapper .model-metric-row.model-off {
+      opacity: 0.25;
     }
-    .hourly-label-weather {
-      height: 14px;
+    .model-metric-row.cloud-row {
+      border-bottom: 1px dashed var(--border-light);
     }
+    .model-metric-row.cloud-row:last-child {
+      border-bottom: none;
+    }
+    .model-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .station-row-icon {
+      width: 11px;
+      height: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .station-row-icon svg {
+      width: 11px;
+      height: 11px;
+      fill: currentColor;
+    }
+    .model-metric-val {
+      color: var(--text-secondary);
+      font-weight: 800;
+      text-align: center;
+      width: 100%;
+    }
+    .model-metric-val.cloud-val {
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .model-row-cloud {
+      background-color: rgba(148, 163, 184, 0.20);
+    }
+    body.dark-theme .model-row-cloud {
+      background-color: rgba(148, 163, 184, 0.14);
+    }
+    .model-row-rain {
+      background-color: rgba(56, 189, 248, 0.18);
+    }
+    body.dark-theme .model-row-rain {
+      background-color: rgba(56, 189, 248, 0.16);
+    }
+
     .hourly-col-wrapper {
       position: absolute;
       top: 0;
@@ -416,74 +608,162 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      border-right: 1px dashed var(--border-main);
-      padding: 4px 1px;
+      justify-content: space-around;
+      border-right: 1px dashed var(--border-light);
+      padding: 8px 0;
+      cursor: pointer;
+      transition: none;
     }
-    .hourly-stars-vertical { display: inline-flex; flex-direction: column; line-height: 0.8; font-size: 0.75rem; }
-    .star-on-past { color: var(--star-past); }
-    .star-on-future { color: var(--star-future); }
+    .hourly-info-bar {
+      overflow: visible;
+    }
+    .hourly-band-section.main-band .hourly-col-wrapper.slot-highlighted,
+    .hourly-band-section.station-band .hourly-col-wrapper.slot-highlighted {
+      top: 0;
+      bottom: 0;
+    }
+    .hourly-continuous-highlight,
+    .chart-slot-highlight {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background-color: rgba(250, 204, 21, 0.10);
+      border-left: 1.5px solid rgba(202, 138, 4, 0.45);
+      border-right: 1.5px solid rgba(202, 138, 4, 0.45);
+      box-shadow: none;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .chart-slot-highlight {
+      z-index: 6;
+    }
+    body.dark-theme .hourly-continuous-highlight,
+    body.dark-theme .chart-slot-highlight {
+      background-color: rgba(250, 204, 21, 0.08);
+      border-left: 1.5px solid rgba(250, 204, 21, 0.35);
+      border-right: 1.5px solid rgba(250, 204, 21, 0.35);
+      box-shadow: none;
+    }
+    .hourly-col-wrapper:hover {
+      box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.55);
+    }
+    body.dark-theme .hourly-col-wrapper:hover {
+      box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.55);
+    }
+    .hourly-band-section.station-band .hourly-col-wrapper {
+      justify-content: space-between;
+      padding: 2px 0;
+    }
+    .hourly-band-section.main-band .hourly-col-wrapper {
+      padding: 8px 0;
+    }
+    .hourly-stars-vertical {
+      display: inline-flex;
+      flex-direction: column;
+      line-height: 1.0;
+      font-size: 1.1rem;
+    }
+    .star-on-past { color: var(--star-past); text-shadow: 0 1px 2px rgba(0,0,0,0.18); }
+    .star-on-future { color: var(--star-future); text-shadow: 0 1px 2px rgba(0,0,0,0.18); }
     .star-off { color: var(--star-off); }
-    .hourly-temp-badge { font-size: 0.58rem; font-weight: 800; padding: 1px 2px; border-radius: 3px; }
-    .hourly-weather-icon { display: flex; align-items: center; height: 14px; color: var(--svg-icon); }
-    .hourly-weather-icon svg { width: 14px; height: 14px; fill: currentColor; }
+    .hourly-temp-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 4px;
+      display: inline-block;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .hourly-weather-icon {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--svg-icon);
+    }
+    .hourly-weather-icon svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
 
     .spots-container-wrapper {
-      margin-top: 6px;
       width: 100%;
-      background: var(--bg-card);
-      border-top: 1px solid var(--border-main);
-      border-bottom: 1px solid var(--border-main);
+      flex: 1;
+      min-height: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
       overflow: hidden;
-      padding: 0 5px;
+      display: flex;
+      flex-direction: column;
     }
     .spots-header-title {
-      font-size: 0.7rem;
+      font-size: 0.78rem;
       font-weight: 800;
       color: var(--text-primary);
       text-transform: uppercase;
-      padding: 5px 4px;
+      letter-spacing: 0.6px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
       background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border-main);
+      border-bottom: none;
       text-align: center;
     }
     .spots-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      padding: 5px 0;
-      background: transparent;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      width: 100%;
     }
     .spot-section {
-      background: var(--bg-spot-item);
-      padding: 4px;
-      border-radius: 6px;
+      flex: 1;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      border: 1px solid var(--border-main);
+      justify-content: center;
+      min-height: 0;
+    }
+    .spot-section:not(:last-child) {
+      border-bottom: none;
     }
     .spot-label {
-      font-size: 0.65rem;
+      font-size: 0.75rem;
       font-weight: 800;
       color: var(--text-secondary);
-      text-align: center;
-      width: 100%;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
       margin-bottom: 3px;
     }
     .spot-img-box {
       width: 100%;
-      height: 60px;
+      flex: 1;
+      min-height: 0;
       background: var(--bg-img-box);
-      border-radius: 4px;
+      border-radius: 6px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      border: 1px solid var(--border-main);
+      position: relative;
+      border: none;
     }
-    .spot-img-box img { width: 100%; height: 100%; object-fit: cover; }
+    .spot-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.2s ease;
+    }
+    .spot-img-box:hover img {
+      transform: scale(1.05);
+    }
 
     .lightbox-overlay {
       display: none;
@@ -492,50 +772,57 @@
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(8, 18, 38, 0.92);
+      background: rgba(6, 14, 31, 0.88);
       z-index: 9999;
       justify-content: center;
       align-items: center;
-      padding: 10px;
+      padding: 20px;
     }
     .lightbox-content {
       position: relative;
-      max-width: 98vw;
-      max-height: 90vh;
+      max-width: 95vw;
+      max-height: 92vh;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
     .lightbox-content img {
-      max-width: 98vw;
-      max-height: 80vh;
+      max-width: 95vw;
+      max-height: 85vh;
       object-fit: contain;
-      border-radius: 6px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
       background: #000;
-      touch-action: auto;
     }
     .lightbox-close {
       position: absolute;
-      top: -35px;
+      top: -40px;
       right: 0;
       background: #ffffff;
       color: #0f172a;
       border: none;
       border-radius: 50%;
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
       font-weight: bold;
-      font-size: 1rem;
+      font-size: 1.1rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     }
-    .lightbox-title { color: #ffffff; margin-top: 8px; font-size: 0.9rem; font-weight: 700; }
+    .lightbox-title {
+      color: #ffffff;
+      margin-top: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
 
     .radar-lightbox-content {
       position: relative;
-      width: 96vw;
+      width: 78vw;
       height: 90vh;
       max-width: 96vw;
       max-height: 90vh;
@@ -543,36 +830,39 @@
       flex-direction: column;
       background: var(--bg-card);
       border: 1px solid var(--border-main);
-      border-radius: 8px;
-      padding: 8px;
-      padding-top: 40px;
+      border-radius: 10px;
+      padding: 10px;
+      padding-top: 44px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
     }
     .radar-lightbox-close {
       position: absolute;
-      top: 5px;
-      right: 6px;
+      top: 7px;
+      right: 10px;
       background: #ffffff;
       color: #0f172a;
       border: none;
       border-radius: 50%;
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       font-weight: bold;
-      font-size: 1rem;
+      font-size: 1.1rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 2;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
     }
     .radar-lightbox-title {
       position: absolute;
-      top: 9px;
-      left: 12px;
+      top: 11px;
+      left: 14px;
       color: var(--text-primary);
-      font-size: 0.78rem;
+      font-size: 0.85rem;
       font-weight: 800;
       text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     .radar-lightbox-frame-wrap {
       flex: 1;
@@ -591,40 +881,59 @@
   </style>
 </head>
 <body>
-  <div class="wrapper" id="swipeArea">
-    <div class="header">
-      <div class="header-top">
-        <div class="header-left">
-          <h2>Lake Garda Wind Forecast</h2>
-          <p>Live pressure delta and forecasting</p>
-        </div>
-        <div class="header-controls">
-          <div class="header-right-unified">
-            <div class="info-section">
-              <span class="info-label">Last Update</span>
-              <span class="info-value" id="valDeltaReale">--</span>
-            </div>
-            <div class="info-section info-section-bordered">
-              <span class="info-label">Next update</span>
-              <span class="info-value-countdown" id="valCountdown">--:--</span>
+  <div class="wrapper">
+    <div class="wrapper-split-layout">
+      <div class="wrapper-left-main">
+        <div class="header">
+          <div class="header-left">
+            <h2>Lake Garda Wind Forecast</h2>
+            <p>Live pressure delta and forecasting</p>
+          </div>
+          <div class="header-controls" style="flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:78%;">
+            <div class="chartjs-custom-legend top-legend-container" id="customLegend" style="gap:5px;flex:0 1 auto;"></div>
+            <button type="button" class="header-radar-btn" style="padding:5px 10px;" onclick="openRadarLightbox()" aria-label="Apri Live Radar Meteo" title="Apri Live Radar Meteo">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="4.5"></circle>
+                <circle class="radar-core-dot" cx="12" cy="12" r="1.6"></circle>
+                <line class="radar-sweep-hand" x1="12" y1="12" x2="18.5" y2="5.5"></line>
+              </svg>
+              <span class="header-radar-label">Live Radar</span>
+            </button>
+            <button class="theme-toggle-btn" style="padding:5px 10px;" id="themeToggleBtn" onclick="toggleTheme()" title="Cambia tema">
+              <svg id="themeIcon" viewBox="0 0 24 24">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <span id="themeText">Dark</span>
+            </button>
+            <div class="header-right-unified">
+              <div class="info-section" style="padding:4px 10px;">
+                <span class="info-label">Last Update</span>
+                <span class="info-value" id="valDeltaReale">--</span>
+              </div>
+              <div class="info-section" style="padding:4px 10px;">
+                <span class="info-label">Next update</span>
+                <span class="info-value-countdown" id="valCountdown">--:--</span>
+              </div>
             </div>
           </div>
         </div>
+
+        <div class="chart-container">
+          <div id="loading">Loading data...</div>
+          <canvas id="timeChart"></canvas>
+        </div>
+        <div class="hourly-info-bar" id="hourlyInfoBar">
+          <div class="hourly-labels-sidebar">
+            <span class="row-label">Wind<br>Rating</span>
+            <span class="row-label">Temp °C</span>
+            <span class="row-label">Weather</span>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <div class="legends-bar" id="customLegend"></div>
-    <div class="timeline-bar" id="timelineBar"></div>
-
-    <div class="chart-container">
-      <div id="loading">Loading data...</div>
-      <canvas id="timeChart"></canvas>
-    </div>
-
-    <div class="hourly-info-bar" id="hourlyInfoBar"></div>
-
-    <div class="spots-container-wrapper">
-      <div class="spots-header-title">Live Webcams</div>
+      <div class="right-sidebar-col">
+        <div class="spots-container-wrapper">
       <div class="spots-grid" id="spotsGrid">
 
         <div class="spot-section">
@@ -670,6 +979,9 @@
         </div>
 
       </div>
+        </div>
+
+      </div>
     </div>
   </div>
 
@@ -698,33 +1010,36 @@
 
   <script>
     const API_URL = 'https://black-shape-f92b.nicolo-remelli.workers.dev/';
-    const RADAR_LIGHT_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,7&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=1';
-    const RADAR_DARK_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,7&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=2';
+    const RADAR_LIGHT_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,8&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=1';
+    const RADAR_DARK_URL = 'https://www.rainviewer.com/map.html?loc=46,10.65,8&oC=true&oCS=1&c=9&o=83&lm=1&layer=radar&sm=1&sn=1&ts=2';
 
     let isDarkTheme = localStorage.getItem('lakeGardaTheme') === 'dark';
     let chartInstance = null;
     let globalRawData = [];
     let globalRealDeltaPoints = [];
     let globalOpenMeteoData = { times: [], temps: [], codes: [] };
+    let globalStationModels = {
+      bolzano: { times: [], models: {} },
+      ghedi: { times: [], models: {} }
+    };
+    let highlightedSlotStart = null;
     let globalSunData = { sunrises: [], sunsets: [] };
-    let showDaylightLines = false;
+    let showSunriseLines = false;
+    let showSunsetLines = false;
     let datasetVisibility = [true, true, true, true, true];
-    let latestDataTimestamp = null;
     let refreshTimeoutId = null;
     let countdownIntervalId = null;
     let currentTargetTimestamp = null;
 
-    function getThemeIconSvg() {
-      if (isDarkTheme) {
-        return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
-      }
-      return '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
-    }
-
-    function updateThemeIcon() {
+    function updateThemeBtnUI() {
       const iconEl = document.getElementById('themeIcon');
-      if (iconEl) {
-        iconEl.outerHTML = getThemeIconSvg().replace('<svg ', '<svg id="themeIcon" ');
+      const textEl = document.getElementById('themeText');
+      if (isDarkTheme) {
+        iconEl.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+        textEl.innerText = 'Light Mode';
+      } else {
+        iconEl.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+        textEl.innerText = 'Dark Blue';
       }
     }
 
@@ -744,7 +1059,7 @@
       } else {
         document.body.classList.remove('dark-theme');
       }
-      updateThemeIcon();
+      updateThemeBtnUI();
       updateRadarMapTheme();
     }
 
@@ -753,7 +1068,7 @@
       localStorage.setItem('lakeGardaTheme', isDarkTheme ? 'dark' : 'light');
       applySavedTheme();
       if (globalRawData.length > 0 || globalRealDeltaPoints.length > 0) {
-        renderDayView();
+        renderChart();
       }
     }
 
@@ -766,55 +1081,20 @@
       { key: 'gfs_seamless', datasetIndex: 4 }
     ];
 
-    const LEGEND_LABELS_HTML = [
-      'Live<br>Delta',
-      'Meteo<br>Swiss',
-      'Meteo<br>France',
-      'ICON',
-      'GFS'
-    ];
-
-    const todayMidnight = new Date();
-    todayMidnight.setHours(0, 0, 0, 0);
-    const minAllowedMidnight = new Date(todayMidnight.getTime() - (1 * 24 * 3600 * 1000)).getTime();
-    const maxAllowedMidnight = new Date(todayMidnight.getTime() + (5 * 24 * 3600 * 1000)).getTime();
-    let selectedDayMidnight = todayMidnight.getTime();
-
-    function resetMobileViewportZoom() {
-      window.scrollTo(0, 0);
-      const metaViewport = document.querySelector('meta[name="viewport"]');
-      if (!metaViewport) return;
-
-      const normalContent = 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes';
-      metaViewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
-
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          metaViewport.setAttribute('content', normalContent);
-        }, 50);
-      });
-    }
-
     function openLightbox(imgSrc, title) {
       const imgEl = document.getElementById('lightboxImg');
       imgEl.dataset.baseSrc = imgSrc.split('?')[0];
-      imgEl.src = '';
       imgEl.src = imgSrc;
       document.getElementById('lightboxTitle').innerText = title;
       document.getElementById('lightboxOverlay').style.display = 'flex';
-      document.body.style.overflow = 'hidden';
     }
 
     function closeLightbox(event) {
       document.getElementById('lightboxOverlay').style.display = 'none';
-      document.body.style.overflow = '';
-      resetMobileViewportZoom();
     }
 
     function closeLightboxDirect() {
       document.getElementById('lightboxOverlay').style.display = 'none';
-      document.body.style.overflow = '';
-      resetMobileViewportZoom();
     }
 
     function openRadarLightbox() {
@@ -824,77 +1104,15 @@
         radarIframe.src = targetUrl;
       }
       document.getElementById('radarLightboxOverlay').style.display = 'flex';
-      document.body.style.overflow = 'hidden';
     }
 
     function closeRadarLightbox(event) {
       document.getElementById('radarLightboxOverlay').style.display = 'none';
-      document.body.style.overflow = '';
-      resetMobileViewportZoom();
     }
 
     function closeRadarLightboxDirect() {
       document.getElementById('radarLightboxOverlay').style.display = 'none';
-      document.body.style.overflow = '';
-      resetMobileViewportZoom();
     }
-
-    let touchStartX = 0, touchStartY = 0, touchEndX = 0, touchEndY = 0;
-    const swipeArea = document.getElementById('swipeArea');
-
-    swipeArea.addEventListener('touchstart', (e) => {
-      touchStartX = e.changedTouches[0].screenX;
-      touchStartY = e.changedTouches[0].screenY;
-    }, { passive: true });
-
-    swipeArea.addEventListener('touchend', (e) => {
-      const lightbox = document.getElementById('lightboxOverlay');
-      const radarLightbox = document.getElementById('radarLightboxOverlay');
-      if ((lightbox && lightbox.style.display === 'flex') || (radarLightbox && radarLightbox.style.display === 'flex')) {
-        return;
-      }
-
-      touchEndX = e.changedTouches[0].screenX;
-      touchEndY = e.changedTouches[0].screenY;
-      handleSwipe();
-    }, { passive: true });
-
-    function handleSwipe() {
-      const diffX = touchEndX - touchStartX;
-      const diffY = touchEndY - touchStartY;
-      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
-        if (diffX < 0) nextDay();
-        else prevDay();
-      }
-    }
-
-    function prevDay() {
-      let target = selectedDayMidnight - (24 * 3600 * 1000);
-      if (target >= minAllowedMidnight) {
-        selectedDayMidnight = target;
-        renderTimelineBar();
-        renderDayView();
-      }
-    }
-
-    function nextDay() {
-      let target = selectedDayMidnight + (24 * 3600 * 1000);
-      if (target <= maxAllowedMidnight) {
-        selectedDayMidnight = target;
-        renderTimelineBar();
-        renderDayView();
-      }
-    }
-
-    const svgIcons = {
-      sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-      moon: '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      cloudSun: '<svg viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m-7.07-3.07l.71.71m12.72 0l.71-.71M3 12h1m16 0h1M5.64 6.34l.7.7m11.32 0l.7-.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M17 18H9a4 4 0 0 1-.38-7.98 5 5 0 0 1 9.76 1.48A3 3 0 0 1 17 18z" fill="currentColor"/></svg>',
-      cloudMoon: '<svg viewBox="0 0 24 24"><path d="M17 18H9a4 4 0 0 1-.38-7.98 5 5 0 0 1 9.76 1.48A3 3 0 0 1 17 18z" fill="currentColor"/></svg>',
-      cloud: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/></svg>',
-      rain: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M8 22l-1 2m6-2l-1 2m6-2l-1 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-      storm: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M13 14l-3 4h4l-3 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>'
-    };
 
     function parseLocalDate(isoString) {
       if (!isoString) return new Date();
@@ -916,15 +1134,15 @@
     function getVerticalHourlyStarsHTML(activeCount, isPast) {
       let html = '<div class="hourly-stars-vertical">';
       for (let i = 1; i <= 3; i++) {
-        let cls = 'star-off';
-        if (i <= activeCount) cls = isPast ? 'star-on-past' : 'star-on-future';
-        html += `<span class="${cls}">★</span>`;
+        let className = 'star-off';
+        if (i <= activeCount) className = isPast ? 'star-on-past' : 'star-on-future';
+        html += `<span class="${className}">★</span>`;
       }
       return html + '</div>';
     }
 
     function getTempBadgeStyle(temp) {
-      if (temp === null || isNaN(temp)) {
+      if (temp === null || temp === undefined || isNaN(temp)) {
         return isDarkTheme
           ? 'background-color: #162b4d; color: #94a3b8;'
           : 'background-color: #e2e8f0; color: #64748b;';
@@ -937,35 +1155,47 @@
       return `background-color: hsl(${hue}, 85%, 84%); color: hsl(${hue}, 95%, 22%);`;
     }
 
-    function isNightTime(ts) {
-      const dateOnly = new Date(ts);
-      dateOnly.setHours(0, 0, 0, 0);
-      const dayMidnight = dateOnly.getTime();
-      let sunriseTs = null, sunsetTs = null;
+    const svgIcons = {
+      sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.73-12.73l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      moon: '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      cloudSun: '<svg viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m-7.07-3.07l.71.71m12.72 0l.71-.71M3 12h1m16 0h1M5.64 6.34l.7.7m11.32 0l.7-.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M17 18H9a4 4 0 0 1-.38-7.98 5 5 0 0 1 9.76 1.48A3 3 0 0 1 17 18z" fill="currentColor"/></svg>',
+      cloudMoon: '<svg viewBox="0 0 24 24"><path d="M17 18H9a4 4 0 0 1-.38-7.98 5 5 0 0 1 9.76 1.48A3 3 0 0 1 17 18z" fill="currentColor"/></svg>',
+      cloud: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/></svg>',
+      fog: '<svg viewBox="0 0 24 24"><path d="M3 10h18M3 14h18M5 18h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      rain: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M8 22l-1 2m6-2l-1 2m6-2l-1 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      snow: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M10 22v2m4-2v2m-6-4l2 2m4-2l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+      storm: '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor"/><path d="M13 14l-3 4h4l-3 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>'
+    };
 
-      if (globalSunData.sunrises && globalSunData.sunsets) {
-        for (let i = 0; i < globalSunData.sunrises.length; i++) {
-          const sDate = new Date(globalSunData.sunrises[i]);
-          sDate.setHours(0, 0, 0, 0);
-          if (sDate.getTime() === dayMidnight) {
-            sunriseTs = globalSunData.sunrises[i];
-            sunsetTs = globalSunData.sunsets[i];
-            break;
-          }
+    function isNightTime(timestamp, sunrises, sunsets) {
+      if (!sunrises || !sunsets || sunrises.length === 0 || sunsets.length === 0) {
+        const hour = new Date(timestamp).getHours();
+        return hour < 6 || hour >= 20;
+      }
+      let targetSunrise = sunrises[0];
+      let targetSunset = sunsets[0];
+      let minDiff = Math.abs(timestamp - targetSunrise);
+
+      for (let i = 0; i < sunrises.length; i++) {
+        let diffS = Math.abs(timestamp - sunrises[i]);
+        if (diffS < minDiff) {
+          minDiff = diffS;
+          targetSunrise = sunrises[i];
+          targetSunset = sunsets[i];
         }
       }
-      if (sunriseTs != null && sunsetTs != null) return ts < sunriseTs || ts >= sunsetTs;
-      const hour = new Date(ts).getHours();
-      return hour < 6 || hour >= 20;
+      return timestamp < targetSunrise || timestamp > targetSunset;
     }
 
-    function getWeatherSvg(code, ts) {
+    function getWeatherSvg(code, timestamp) {
       if (code === undefined || code === null) return '—';
-      const night = isNightTime(ts);
+      const night = isNightTime(timestamp, globalSunData.sunrises, globalSunData.sunsets);
       if (code === 0) return night ? svgIcons.moon : svgIcons.sun;
       if (code === 1 || code === 2) return night ? svgIcons.cloudMoon : svgIcons.cloudSun;
       if (code === 3) return svgIcons.cloud;
-      if (code >= 51 && code <= 67) return svgIcons.rain;
+      if (code === 45 || code === 48) return svgIcons.fog;
+      if (code >= 51 && code <= 67 || (code >= 80 && code <= 82)) return svgIcons.rain;
+      if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return svgIcons.snow;
       if (code >= 95) return svgIcons.storm;
       return night ? svgIcons.cloudMoon : svgIcons.cloudSun;
     }
@@ -973,12 +1203,13 @@
     function updateHeaderLatestInfo(realDeltaArray) {
       const el = document.getElementById('valDeltaReale');
       if (!realDeltaArray || !Array.isArray(realDeltaArray) || realDeltaArray.length === 0) {
-        el.innerText = 'No Data'; latestDataTimestamp = null; return;
+        el.innerText = 'No Data';
+        return;
       }
       const nowMs = Date.now();
       const validItems = realDeltaArray
         .filter(item => {
-          if (!item || !item.time || item.real_delta == null || isNaN(item.real_delta)) return false;
+          if (!item || !item.time || item.real_delta === null || item.real_delta === undefined || isNaN(item.real_delta)) return false;
           const ts = new Date(item.time).getTime();
           return !isNaN(ts) && ts <= nowMs;
         })
@@ -986,46 +1217,85 @@
 
       if (validItems.length > 0) {
         const latest = validItems[validItems.length - 1];
-        latestDataTimestamp = new Date(latest.time).getTime();
         const dateObj = new Date(latest.time);
         const timeStr = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-        el.innerText = `${latest.real_delta > 0 ? '+' : ''}${latest.real_delta}hPa (${timeStr})`;
+        const val = latest.real_delta;
+        const sign = val > 0 ? '+' : '';
+        el.innerText = `${sign}${val} hPa (${timeStr})`;
       } else {
-        el.innerText = 'Syncing...'; latestDataTimestamp = null;
+        el.innerText = 'Syncing...';
       }
     }
 
-    async function loadAllData() {
-      try {
-        const resMain = await fetch(API_URL + '?_=' + Date.now());
-        const jsonMain = await resMain.json();
+    function setupCustomLegend(chart) {
+      const legendContainer = document.getElementById('customLegend');
+      legendContainer.innerHTML = '';
 
-        let realDeltaArray = jsonMain.real_delta ? (Array.isArray(jsonMain.real_delta) ? jsonMain.real_delta : (jsonMain.real_delta.data || [])) : [];
+      chart.data.datasets.forEach((dataset, index) => {
+        const item = document.createElement('div');
+        item.className = 'legend-btn';
+        item.style.padding = '5px 8px';
+        const isHidden = !datasetVisibility[index];
+        item.style.opacity = isHidden ? '0.4' : '1';
+        item.innerHTML = `<span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:${dataset.borderColor}"></span><span>${dataset.label}</span>`;
+        item.onclick = () => {
+          datasetVisibility[index] = !datasetVisibility[index];
+          const meta = chart.getDatasetMeta(index);
+          meta.hidden = !datasetVisibility[index];
+          item.style.opacity = datasetVisibility[index] ? '1' : '0.4';
+          chart.update('none');
+          const fixed3hTicks = chart.scales.x.ticks.map(t => t.value);
+          renderHourlyInfoBar(globalRawData, chart, fixed3hTicks);
+          void document.getElementById('hourlyInfoBar').offsetHeight;
+        };
+        legendContainer.appendChild(item);
+      });
+
+      const sunriseBtn = document.createElement('div');
+      sunriseBtn.className = 'legend-btn';
+      sunriseBtn.style.opacity = showSunriseLines ? '1' : '0.4';
+      sunriseBtn.innerHTML = '<span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#eab308"></span><span>Sunrise</span>';
+      sunriseBtn.onclick = () => {
+        showSunriseLines = !showSunriseLines;
+        sunriseBtn.style.opacity = showSunriseLines ? '1' : '0.4';
+        chart.update();
+      };
+      legendContainer.appendChild(sunriseBtn);
+
+      const sunsetBtn = document.createElement('div');
+      sunsetBtn.className = 'legend-btn';
+      sunsetBtn.style.opacity = showSunsetLines ? '1' : '0.4';
+      sunsetBtn.innerHTML = '<span style="width:10px;height:10px;display:inline-block;border-radius:2px;background:#f97316"></span><span>Sunset</span>';
+      sunsetBtn.onclick = () => {
+        showSunsetLines = !showSunsetLines;
+        sunsetBtn.style.opacity = showSunsetLines ? '1' : '0.4';
+        chart.update();
+      };
+      legendContainer.appendChild(sunsetBtn);
+    }
+
+    async function loadChartData() {
+      try {
+        const responseMain = await fetch(API_URL + '?_=' + new Date().getTime());
+        if (!responseMain.ok) throw new Error('Main server network error');
+        const jsonMain = await responseMain.json();
+
+        let realDeltaArray = [];
+        if (jsonMain.real_delta) {
+          realDeltaArray = Array.isArray(jsonMain.real_delta) ? jsonMain.real_delta : (jsonMain.real_delta.data || []);
+        }
+
         updateHeaderLatestInfo(realDeltaArray);
 
         const nowMs = Date.now();
         globalRealDeltaPoints = realDeltaArray
-          .filter(item => item && item.time && item.real_delta != null && !isNaN(item.real_delta))
+          .filter(item => item && item.time && item.real_delta !== null && item.real_delta !== undefined && !isNaN(item.real_delta))
           .map(item => ({
             time: new Date(item.time).getTime(),
             real_delta: Number(item.real_delta)
           }))
           .filter(pt => !isNaN(pt.time) && pt.time <= nowMs)
           .sort((a, b) => a.time - b.time);
-
-        if (jsonMain.weather_info && jsonMain.weather_info.hourly) {
-          globalOpenMeteoData = {
-            times: jsonMain.weather_info.hourly.time.map(t => parseLocalDate(t).getTime()),
-            temps: jsonMain.weather_info.hourly.temperature_2m,
-            codes: jsonMain.weather_info.hourly.weather_code
-          };
-          if (jsonMain.weather_info.daily && jsonMain.weather_info.daily.sunrise) {
-            globalSunData = {
-              sunrises: jsonMain.weather_info.daily.sunrise.map(t => parseLocalDate(t).getTime()),
-              sunsets: jsonMain.weather_info.daily.sunset.map(t => parseLocalDate(t).getTime())
-            };
-          }
-        }
 
         let realDeltaMap = {};
         globalRealDeltaPoints.forEach(pt => {
@@ -1035,25 +1305,44 @@
           realDeltaMap[tDateHour.getTime()] = pt.real_delta;
         });
 
+        if (jsonMain.weather_info && jsonMain.weather_info.hourly) {
+          const omJson = jsonMain.weather_info;
+          globalOpenMeteoData = {
+            times: omJson.hourly.time.map(t => parseLocalDate(t).getTime()),
+            temps: omJson.hourly.temperature_2m,
+            codes: omJson.hourly.weather_code
+          };
+
+          if (omJson.daily && omJson.daily.sunrise && omJson.daily.sunset) {
+            globalSunData = {
+              sunrises: omJson.daily.sunrise.map(t => parseLocalDate(t).getTime()),
+              sunsets: omJson.daily.sunset.map(t => parseLocalDate(t).getTime())
+            };
+          }
+        }
+
         const ghedi = jsonMain.ghedi_e_bolzano ? jsonMain.ghedi_e_bolzano[0] : null;
         const bolzano = jsonMain.ghedi_e_bolzano ? jsonMain.ghedi_e_bolzano[1] : null;
 
+        globalStationModels = {
+          bolzano: extractStationModelSeries(bolzano),
+          ghedi: extractStationModelSeries(ghedi)
+        };
+
         if (ghedi && bolzano) {
-          globalRawData = ghedi.hourly.time.map((t, idx) => {
+          const times = ghedi.hourly.time;
+          globalRawData = times.map((t, idx) => {
             const dateObj = parseLocalDate(t);
             const exactTimeKey = dateObj.getTime();
-            const hourDateObj = new Date(dateObj);
-            hourDateObj.setMinutes(0, 0, 0);
-            const hourTimeKey = hourDateObj.getTime();
+            dateObj.setMinutes(0, 0, 0);
+            const hourTimeKey = dateObj.getTime();
 
-            const realVal = realDeltaMap[exactTimeKey] !== undefined
-              ? realDeltaMap[exactTimeKey]
-              : (realDeltaMap[hourTimeKey] !== undefined ? realDeltaMap[hourTimeKey] : null);
+            const realVal = realDeltaMap[exactTimeKey] !== undefined ? realDeltaMap[exactTimeKey] : (realDeltaMap[hourTimeKey] !== undefined ? realDeltaMap[hourTimeKey] : null);
 
             const gV = (k) => (ghedi.hourly[k] && ghedi.hourly[k][idx] != null && bolzano.hourly[k] && bolzano.hourly[k][idx] != null) ? parseFloat((ghedi.hourly[k][idx] - bolzano.hourly[k][idx]).toFixed(2)) : null;
 
             return {
-              time: exactTimeKey,
+              time: dateObj.getTime(),
               real_delta: realVal,
               meteoswiss_icon_ch1: gV('pressure_msl_meteoswiss_icon_ch1'),
               meteofrance_seamless: gV('pressure_msl_meteofrance_seamless'),
@@ -1064,86 +1353,162 @@
         }
 
         document.getElementById('loading').style.display = 'none';
-        renderTimelineBar();
-        renderDayView();
-      } catch (err) {
-        console.error(err);
-        document.getElementById('loading').innerText = 'Errore caricamento dati';
+        renderChart();
+        requestAnimationFrame(() => {
+          if (chartInstance) chartInstance.resize();
+        });
+      } catch (error) {
+        console.error('Critical error:', error);
+        document.getElementById('loading').innerText = 'Loading data error. Refresh the page';
       }
     }
 
-    function renderTimelineBar() {
-      const container = document.getElementById('timelineBar');
-      container.innerHTML = '';
-      for (let t = minAllowedMidnight; t <= maxAllowedMidnight; t += 24 * 3600 * 1000) {
-        const dObj = new Date(t);
-        const isToday = t === todayMidnight.getTime(), isActive = t === selectedDayMidnight;
-        const btn = document.createElement('button');
-        btn.className = `timeline-day-btn${isToday ? ' today' : ''}${isActive ? ' active' : ''}`;
-        btn.innerText = dObj.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
-        btn.onclick = () => { selectedDayMidnight = t; renderTimelineBar(); renderDayView(); };
-        container.appendChild(btn);
+    function renderChart() {
+      if (chartInstance) chartInstance.destroy();
+
+      const nowTime = new Date().getTime();
+      const baseMinDate = new Date(nowTime - (24 * 60 * 60 * 1000));
+      baseMinDate.setMinutes(0, 0, 0);
+      baseMinDate.setHours(Math.floor(baseMinDate.getHours() / 3) * 3);
+      const minTime = baseMinDate.getTime();
+
+      const baseMaxDate = new Date(nowTime + (120 * 60 * 60 * 1000));
+      baseMaxDate.setMinutes(0, 0, 0);
+      let remHours = baseMaxDate.getHours() % 3;
+      if (remHours !== 0) baseMaxDate.setHours(baseMaxDate.getHours() + (3 - remHours));
+      let maxTime = baseMaxDate.getTime();
+
+      const fixed3hTicks = [];
+      let curr = new Date(minTime);
+      while (curr.getTime() <= maxTime) {
+        fixed3hTicks.push(curr.getTime());
+        curr.setHours(curr.getHours() + 3);
       }
-    }
+      if (fixed3hTicks.length > 0) maxTime = fixed3hTicks[fixed3hTicks.length - 1];
 
-    function renderDayView() {
-      const dayStart = selectedDayMidnight;
-      const dayEnd = dayStart + (24 * 3600 * 1000);
-      const ticks = [];
-      for (let t = dayStart; t <= dayEnd; t += 3 * 3600 * 1000) ticks.push(t);
-
-      const weekStart = minAllowedMidnight;
-      const weekEnd = maxAllowedMidnight + (24 * 3600 * 1000);
-
-      let realDelta = [], meteoSwiss = [], meteoFrance = [], iconSeamless = [], gfsSeamless = [];
-      let weekMaxAbs = 0;
+      const realDelta = [], meteoSwiss = [], meteoFrance = [], iconSeamless = [], gfsSeamless = [];
+      let maxAbsoluteValue = 0;
 
       globalRealDeltaPoints.forEach(pt => {
-        if (pt.time >= weekStart && pt.time <= weekEnd) {
-          weekMaxAbs = Math.max(weekMaxAbs, Math.abs(pt.real_delta));
-          if (pt.time >= dayStart && pt.time <= dayEnd) {
-            realDelta.push({ x: pt.time, y: pt.real_delta });
-          }
+        if (pt.time >= minTime && pt.time <= maxTime) {
+          maxAbsoluteValue = Math.max(maxAbsoluteValue, Math.abs(pt.real_delta));
+          realDelta.push({ x: pt.time, y: pt.real_delta });
         }
       });
 
       globalRawData.forEach(item => {
-        if (item.time >= weekStart && item.time <= weekEnd) {
-          if (item.meteoswiss_icon_ch1 != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.meteoswiss_icon_ch1));
-          if (item.meteofrance_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.meteofrance_seamless));
-          if (item.icon_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.icon_seamless));
-          if (item.gfs_seamless != null) weekMaxAbs = Math.max(weekMaxAbs, Math.abs(item.gfs_seamless));
-
-          if (item.time >= dayStart && item.time <= dayEnd) {
-            if (item.meteoswiss_icon_ch1 != null) meteoSwiss.push({ x: item.time, y: item.meteoswiss_icon_ch1 });
-            if (item.meteofrance_seamless != null) meteoFrance.push({ x: item.time, y: item.meteofrance_seamless });
-            if (item.icon_seamless != null) iconSeamless.push({ x: item.time, y: item.icon_seamless });
-            if (item.gfs_seamless != null) gfsSeamless.push({ x: item.time, y: item.gfs_seamless });
-          }
+        const t = item.time;
+        if (t >= minTime && t <= maxTime) {
+          [item.meteoswiss_icon_ch1, item.meteofrance_seamless, item.icon_seamless, item.gfs_seamless].forEach(val => {
+            if (val != null) maxAbsoluteValue = Math.max(maxAbsoluteValue, Math.abs(val));
+          });
+          if (item.meteoswiss_icon_ch1 != null) meteoSwiss.push({ x: t, y: item.meteoswiss_icon_ch1 });
+          if (item.meteofrance_seamless != null) meteoFrance.push({ x: t, y: item.meteofrance_seamless });
+          if (item.icon_seamless != null) iconSeamless.push({ x: t, y: item.icon_seamless });
+          if (item.gfs_seamless != null) gfsSeamless.push({ x: t, y: item.gfs_seamless });
         }
       });
 
-      let limitY = Math.max(4, Math.ceil((weekMaxAbs + 0.5) / 2) * 2);
+      let limitY = Math.max(4, Math.ceil((maxAbsoluteValue + 0.25) / 2) * 2);
 
       const chartColors = {
-        labelWind: isDarkTheme ? '#94a3b8' : '#475569',
-        tickText: isDarkTheme ? '#cbd5e1' : '#334155',
+        bandEven: isDarkTheme ? 'rgba(17, 34, 64, 0.55)' : 'rgba(248, 250, 252, 0.7)',
+        bandOdd: isDarkTheme ? 'rgba(11, 23, 46, 0.95)' : 'rgba(241, 245, 249, 1)',
+        dayDivider: isDarkTheme ? '#3b669e' : '#94a3b8',
+        dayTitle: isDarkTheme ? '#f1f5f9' : '#0f172a',
         gridLine: isDarkTheme ? '#1b3154' : '#e2e8f0',
         zeroLine: isDarkTheme ? '#e2e8f0' : '#0f172a',
-        thresholdLine: isDarkTheme ? '#3b669e' : '#94a3b8',
+        thresholdLine: isDarkTheme ? '#3b669e' : '#64748b',
+        tickText: isDarkTheme ? '#cbd5e1' : '#334155',
+        axisTitle: isDarkTheme ? '#f1f5f9' : '#0f172a',
+        badgeBg: isDarkTheme ? '#1e3a5f' : '#525252',
+        badgeBorder: isDarkTheme ? '#38bdf8' : '#525252',
         liveDelta: isDarkTheme ? '#38bdf8' : '#0284c7',
         sunriseText: isDarkTheme ? '#fde047' : '#ca8a04',
         sunsetText: isDarkTheme ? '#fdba74' : '#c2410c'
       };
 
-      const customLinesPlugin = {
-        id: 'customLines',
+      const customGridPlugin = {
+        id: 'customGrid',
+        beforeDraw: (chart) => {
+          const xAxis = chart.scales.x, yAxis = chart.scales.y, ctx = chart.ctx;
+          ctx.save();
+          for (let i = 0; i < fixed3hTicks.length - 1; i++) {
+            const startTs = fixed3hTicks[i], endTs = fixed3hTicks[i + 1];
+            const startX = xAxis.getPixelForValue(startTs), endX = xAxis.getPixelForValue(endTs);
+            if (endX >= xAxis.left && startX <= xAxis.right) {
+              const dateObj = new Date(startTs);
+              const dayOfYear = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / (24 * 60 * 60 * 1000));
+              ctx.fillStyle = (dayOfYear % 2 === 0) ? chartColors.bandEven : chartColors.bandOdd;
+              ctx.fillRect(Math.max(startX, xAxis.left), yAxis.top, Math.min(endX, xAxis.right) - Math.max(startX, xAxis.left), yAxis.bottom - yAxis.top);
+            }
+          }
+          fixed3hTicks.forEach(ts => {
+            const date = new Date(ts), xPixel = xAxis.getPixelForValue(ts);
+            if (xPixel >= xAxis.left - 15 && xPixel <= xAxis.right + 15) {
+              if (date.getHours() === 0) {
+                ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
+                ctx.lineWidth = 1.2; ctx.strokeStyle = chartColors.dayDivider; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+                if (xPixel <= xAxis.right - 55) {
+                  ctx.fillStyle = chartColors.dayTitle; ctx.font = 'bold 12px sans-serif';
+                  ctx.fillText(date.toLocaleString('en-US', { weekday: 'short', day: 'numeric' }), xPixel + 6, yAxis.top + 14);
+                }
+              } else {
+                ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
+                ctx.lineWidth = 1; ctx.strokeStyle = chartColors.gridLine; ctx.stroke();
+              }
+            }
+          });
+          ctx.restore();
+        }
+      };
+
+      const axisLabelsPlugin = {
+        id: 'axisLabels',
         afterDraw: (chart) => {
           const xAxis = chart.scales.x, yAxis = chart.scales.y, ctx = chart.ctx;
           ctx.save();
-          ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = chartColors.labelWind; ctx.textAlign = 'left';
-          ctx.fillText('▲ ORA', xAxis.left + 8, yAxis.top + 16);
-          ctx.fillText('▼ PELER', xAxis.left + 8, yAxis.bottom - 8);
+          const xPos = xAxis.left + 5;
+          const yPlus2 = yAxis.getPixelForValue(2);
+          ctx.fillStyle = chartColors.badgeBg; ctx.fillRect(xPos - 4, yPlus2 - 16, 44, 18);
+          ctx.strokeStyle = chartColors.badgeBorder; ctx.strokeRect(xPos - 4, yPlus2 - 16, 44, 18);
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('Ora', xPos + 8, yPlus2 - 3);
+
+          const yMinus2 = yAxis.getPixelForValue(-2);
+          ctx.fillStyle = chartColors.badgeBg; ctx.fillRect(xPos - 4, yMinus2 - 16, 48, 18);
+          ctx.strokeStyle = chartColors.badgeBorder; ctx.strokeRect(xPos - 4, yMinus2 - 16, 48, 18);
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('Pelèr', xPos + 5, yMinus2 - 3);
+          ctx.restore();
+        }
+      };
+
+      const sunLinesPlugin = {
+        id: 'sunLines',
+        afterDraw: (chart) => {
+          const xAxis = chart.scales.x, yAxis = chart.scales.y, ctx = chart.ctx;
+          ctx.save();
+          if (showSunriseLines && globalSunData.sunrises) {
+            globalSunData.sunrises.forEach(ts => {
+              const xPixel = xAxis.getPixelForValue(ts);
+              if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
+                ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
+                ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+                ctx.fillStyle = chartColors.sunriseText; ctx.font = '600 10px sans-serif';
+                ctx.fillText(`☀️ ${new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`, xPixel + 4, yAxis.bottom - 6);
+              }
+            });
+          }
+          if (showSunsetLines && globalSunData.sunsets) {
+            globalSunData.sunsets.forEach(ts => {
+              const xPixel = xAxis.getPixelForValue(ts);
+              if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
+                ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
+                ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(249, 115, 22, 0.85)'; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+                ctx.fillStyle = chartColors.sunsetText; ctx.font = '600 10px sans-serif';
+                ctx.fillText(`🌙 ${new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`, xPixel + 4, yAxis.bottom - 6);
+              }
+            });
+          }
           ctx.restore();
         }
       };
@@ -1152,244 +1517,456 @@
         id: 'nowLine',
         afterDraw: (chart) => {
           const xAxis = chart.scales.x, yAxis = chart.scales.y;
-          const nowTime = Date.now();
           const xPixel = xAxis.getPixelForValue(nowTime);
           if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
             const ctx = chart.ctx;
             ctx.save();
             ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
-            ctx.lineWidth = 2; ctx.strokeStyle = '#ef4444'; ctx.setLineDash([3, 3]); ctx.stroke();
-            ctx.fillStyle = '#ef4444'; ctx.fillRect(xPixel - 15, yAxis.top - 2, 30, 14);
-            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9.5px sans-serif'; ctx.fillText('NOW', xPixel - 11, yAxis.top + 8);
+            ctx.lineWidth = 2.5; ctx.strokeStyle = '#ef4444'; ctx.setLineDash([4, 4]); ctx.stroke();
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(xPixel - 18, yAxis.top - 2, 36, 16);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('NOW', xPixel - 14, yAxis.top + 10);
             ctx.restore();
           }
         }
       };
 
-      const sunLinesPlugin = {
-        id: 'sunLines',
-        afterDraw: (chart) => {
-          if (!showDaylightLines) return;
-          const xAxis = chart.scales.x, yAxis = chart.scales.y, ctx = chart.ctx;
-          ctx.save();
-          if (globalSunData.sunrises) {
-            globalSunData.sunrises.forEach(ts => {
-              const xPixel = xAxis.getPixelForValue(ts);
-              if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
-                ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
-                ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
-                ctx.fillStyle = chartColors.sunriseText; ctx.font = '600 9px sans-serif';
-                ctx.fillText(`☀️ ${new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`, xPixel + 3, yAxis.bottom - 6);
-              }
-            });
-          }
-          if (globalSunData.sunsets) {
-            globalSunData.sunsets.forEach(ts => {
-              const xPixel = xAxis.getPixelForValue(ts);
-              if (xPixel >= xAxis.left && xPixel <= xAxis.right) {
-                ctx.beginPath(); ctx.moveTo(xPixel, yAxis.top); ctx.lineTo(xPixel, yAxis.bottom);
-                ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(249, 115, 22, 0.85)'; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
-                ctx.fillStyle = chartColors.sunsetText; ctx.font = '600 9px sans-serif';
-                ctx.fillText(`🌙 ${new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`, xPixel + 3, yAxis.bottom - 6);
-              }
-            });
-          }
-          ctx.restore();
-        }
+      const alignUIElementsPlugin = {
+        id: 'alignUIElements',
+        afterLayout: (chart) => { renderHourlyInfoBar(globalRawData, chart, fixed3hTicks); }
       };
-
-      const alignUIElementsPlugin = { id: 'alignUIElements', afterLayout: (chart) => renderHourlyInfoBar(ticks, chart) };
-
-      if (chartInstance) chartInstance.destroy();
 
       const ctx = document.getElementById('timeChart').getContext('2d');
       chartInstance = new Chart(ctx, {
         type: 'line',
         data: {
           datasets: [
-            { label: 'Live Delta', data: realDelta, borderColor: chartColors.liveDelta, borderWidth: 3, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[0] },
-            { label: 'MeteoSwiss', data: meteoSwiss, borderColor: '#eab308', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[1] },
-            { label: 'MeteoFrance', data: meteoFrance, borderColor: '#10b981', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[2] },
-            { label: 'ICON', data: iconSeamless, borderColor: '#a78bfa', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[3] },
-            { label: 'GFS', data: gfsSeamless, borderColor: '#f97316', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[4] }
+            { label: 'Live Delta', data: realDelta, borderColor: chartColors.liveDelta, backgroundColor: chartColors.liveDelta, borderWidth: 4, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[0] },
+            { label: 'ICON CH1', data: meteoSwiss, borderColor: 'rgba(234, 179, 8, 0.9)', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[1] },
+            { label: 'MeteoFrance', data: meteoFrance, borderColor: 'rgba(16, 185, 129, 0.9)', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[2] },
+            { label: 'ICON', data: iconSeamless, borderColor: 'rgba(167, 139, 250, 0.9)', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[3] },
+            { label: 'GFS', data: gfsSeamless, borderColor: 'rgba(249, 115, 22, 0.9)', borderWidth: 1.5, tension: 0.2, spanGaps: false, hidden: !datasetVisibility[4] }
           ]
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
+          responsive: true,
+          maintainAspectRatio: false,
           interaction: { intersect: false, mode: 'index' },
           elements: { point: { radius: 0, hoverRadius: 0 } },
           plugins: { legend: { display: false }, tooltip: { enabled: false } },
           scales: {
             x: {
-              type: 'time', min: dayStart, max: dayEnd,
+              type: 'time', min: minTime, max: maxTime,
               time: { unit: 'hour', stepSize: 3 },
-              afterBuildTicks: (scale) => { scale.ticks = ticks.map(val => ({ value: val })); },
-              ticks: { autoSkip: false, maxRotation: 0, font: { size: 10, weight: '600' }, color: chartColors.tickText, callback: (val, index) => (index === 0 || new Date(val).getHours() === 0) ? '0h' : new Date(val).getHours() + 'h' },
-              grid: { color: chartColors.gridLine }
+              afterBuildTicks: (scale) => { scale.ticks = fixed3hTicks.map(val => ({ value: val })); },
+              ticks: { autoSkip: false, maxRotation: 0, font: { size: 12, weight: '600' }, color: chartColors.tickText, callback: (val) => new Date(val).getHours() + 'h' },
+              grid: { display: false }
             },
             y: {
               type: 'linear', position: 'left', min: -limitY, max: limitY,
-              ticks: { stepSize: 2, font: { size: 9.5, weight: '600' }, color: chartColors.tickText, callback: (v) => v === 0 ? '0 hPa' : `${v > 0 ? '+' : ''}${v} hPa` },
-              grid: { color: (c) => c.tick.value === 0 ? chartColors.zeroLine : (Math.abs(c.tick.value) === 2 ? chartColors.thresholdLine : chartColors.gridLine), lineWidth: (c) => Math.abs(c.tick.value) === 2 ? 1.5 : 1 }
+              grid: { color: (c) => c.tick.value === 0 ? chartColors.zeroLine : (Math.abs(c.tick.value) === 2 ? chartColors.thresholdLine : chartColors.gridLine), lineWidth: (c) => c.tick.value === 0 ? 2.5 : (Math.abs(c.tick.value) === 2 ? 1.5 : 1) },
+              ticks: { stepSize: 2, font: { size: 12, weight: '600' }, color: chartColors.tickText, callback: (val) => val === 0 ? '0 hPa' : `${val > 0 ? '+' : '-'}${Math.abs(val)} hPa` },
+              title: { display: true, text: 'Pressure Delta', font: { size: 13, weight: 'bold' }, color: chartColors.axisTitle }
             }
           }
         },
-        plugins: [customLinesPlugin, nowLinePlugin, sunLinesPlugin, alignUIElementsPlugin]
+        plugins: [customGridPlugin, axisLabelsPlugin, sunLinesPlugin, nowLinePlugin, alignUIElementsPlugin]
       });
-
       setupCustomLegend(chartInstance);
     }
 
-    function setupCustomLegend(chart) {
-      const container = document.getElementById('customLegend');
-      container.innerHTML = '';
+    const FORECAST_MODEL_SPECS = [
+      { key: 'meteoswiss_icon_ch1', short: 'CH1', color: 'rgba(234, 179, 8, 0.95)' },
+      { key: 'meteofrance_seamless', short: 'MF', color: 'rgba(16, 185, 129, 0.95)' },
+      { key: 'icon_seamless', short: 'ICON', color: 'rgba(167, 139, 250, 0.95)' },
+      { key: 'gfs_seamless', short: 'GFS', color: 'rgba(249, 115, 22, 0.95)' }
+    ];
 
-      for (let i = 0; i < 5; i++) {
-        container.appendChild(createDatasetLegendBtn(chart, i));
+    function pickModelSeries(hourly, baseField, modelKey) {
+      if (!hourly) return null;
+      const candidates = [
+        `${baseField}_${modelKey}`,
+        `${modelKey}_${baseField}`,
+        modelKey
+      ];
+      for (const name of candidates) {
+        if (Array.isArray(hourly[name])) {
+          return hourly[name];
+        }
+      }
+      if (hourly.models && hourly.models[modelKey]) {
+        const mObj = hourly.models[modelKey];
+        if (Array.isArray(mObj[baseField])) return mObj[baseField];
+      }
+      if (modelKey === 'meteofrance_seamless') {
+        const altCandidates = [
+          `${baseField}_meteofrance_arome_france`,
+          `${baseField}_meteofrance_arpege_europe`
+        ];
+        for (const alt of altCandidates) {
+          if (Array.isArray(hourly[alt])) return hourly[alt];
+        }
+      }
+      return null;
+    }
+
+    function extractStationModelSeries(stationObj) {
+      const emptyResult = { times: [], models: {} };
+      FORECAST_MODEL_SPECS.forEach(spec => {
+        emptyResult.models[spec.key] = { temps: [], clouds: [], rainProbs: [] };
+      });
+      if (!stationObj || !stationObj.hourly || !Array.isArray(stationObj.hourly.time)) {
+        return emptyResult;
+      }
+      const hourly = stationObj.hourly;
+      const times = hourly.time.map(t => {
+        const d = parseLocalDate(t);
+        d.setMinutes(0, 0, 0);
+        return d.getTime();
+      });
+
+      const models = {};
+      FORECAST_MODEL_SPECS.forEach(spec => {
+        models[spec.key] = {
+          temps: pickModelSeries(hourly, 'temperature_2m', spec.key) || [],
+          clouds: pickModelSeries(hourly, 'cloud_cover', spec.key) || [],
+          rainProbs: pickModelSeries(hourly, 'precipitation_probability', spec.key) || []
+        };
+      });
+
+      return { times, models };
+    }
+
+    function isModelEnabledInLegend(modelKey, chart) {
+      const fieldMeta = MODEL_FIELDS.find(m => m.key === modelKey);
+      if (!fieldMeta) return true;
+      return Boolean(datasetVisibility[fieldMeta.datasetIndex]);
+    }
+
+    function buildStationBandHtml(label, stationKey, chart, ticks, currentRealTime) {
+      const xAxis = chart.scales.x;
+      const stationData = globalStationModels[stationKey] || { times: [], models: {} };
+
+      const enabledSpecs = FORECAST_MODEL_SPECS.filter(spec => isModelEnabledInLegend(spec.key, chart));
+      const rowsCount = enabledSpecs.length * 3;
+      const rowsHeightPx = Math.max(20, rowsCount * 17 + 4);
+
+      const cloudMiniSvg = '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
+      const rainMiniSvg = '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M8 22l-1 2m6-2l-1 2m6-2l-1 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+      const legendRowsHtml = enabledSpecs.length > 0
+        ? enabledSpecs.map((spec, idx) => {
+            const isLastModel = idx === enabledSpecs.length - 1;
+            return `
+              <div class="model-metric-row" title="${spec.key} - Temperature °C">
+                <span style="display:inline-flex;align-items:center;gap:3px;color:var(--text-secondary);font-weight:800;">
+                  <span class="model-dot" style="background:${spec.color};"></span>${spec.short} °C
+                </span>
+              </div>
+              <div class="model-metric-row model-row-rain" title="${spec.key} - Rain Probability %">
+                <span style="display:inline-flex;align-items:center;gap:3px;color:var(--accent-blue);font-weight:700;padding-left:8px;">
+                  <span class="station-row-icon">${rainMiniSvg}</span>${spec.short} %
+                </span>
+              </div>
+              <div class="model-metric-row model-row-cloud ${isLastModel ? '' : 'cloud-row'}" title="${spec.key} - Cloud Cover %">
+                <span style="display:inline-flex;align-items:center;gap:3px;color:var(--text-muted);font-weight:700;padding-left:8px;">
+                  <span class="station-row-icon">${cloudMiniSvg}</span>${spec.short} %
+                </span>
+              </div>
+            `;
+          }).join('')
+        : `<div class="model-metric-row" style="justify-content:center;color:var(--text-muted);font-size:0.55rem;">No models</div>`;
+
+      let colsHtml = '';
+      for (let i = 0; i < ticks.length - 1; i++) {
+        const startT = ticks[i];
+        const endT = ticks[i + 1];
+        const leftPixel = xAxis.getPixelForValue(startT);
+        const rightPixel = xAxis.getPixelForValue(endT);
+        const width = rightPixel - leftPixel;
+        if (width <= 2) continue;
+
+        const dateObj = new Date(startT);
+        const dayOfYear = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / (24 * 60 * 60 * 1000));
+        const colBgColor = isDarkTheme
+          ? ((dayOfYear % 2 === 0) ? 'rgba(17, 34, 64, 0.7)' : 'rgba(11, 23, 46, 0.95)')
+          : ((dayOfYear % 2 === 0) ? 'rgba(248, 250, 252, 0.7)' : 'rgba(241, 245, 249, 1)');
+
+        const matchedIdx = stationData.times
+          .map((t, idx) => (t >= startT && t < endT) ? idx : -1)
+          .filter(idx => idx !== -1);
+
+        const modelLinesHtml = enabledSpecs.map((spec, idx) => {
+          const mSeries = stationData.models[spec.key] || { temps: [], clouds: [], rainProbs: [] };
+          let tempStr = '–';
+          let cloudStr = '–';
+          let rainStr = '–';
+          const isLastModel = idx === enabledSpecs.length - 1;
+
+          if (matchedIdx.length > 0) {
+            const validTemps = matchedIdx
+              .map(mIdx => mSeries.temps[mIdx])
+              .filter(v => v !== null && v !== undefined && !isNaN(v))
+              .map(Number);
+            if (validTemps.length > 0) {
+              const avgT = Math.round(validTemps.reduce((a, b) => a + b, 0) / validTemps.length);
+              tempStr = `${avgT}°`;
+            }
+
+            const validClouds = matchedIdx
+              .map(mIdx => mSeries.clouds[mIdx])
+              .filter(v => v !== null && v !== undefined && !isNaN(v))
+              .map(Number);
+            if (validClouds.length > 0) {
+              const avgC = Math.round(validClouds.reduce((a, b) => a + b, 0) / validClouds.length);
+              cloudStr = `${avgC}%`;
+            }
+
+            const validRain = matchedIdx
+              .map(mIdx => mSeries.rainProbs[mIdx])
+              .filter(v => v !== null && v !== undefined && !isNaN(v))
+              .map(Number);
+            if (validRain.length > 0) {
+              const avgR = Math.round(validRain.reduce((a, b) => a + b, 0) / validRain.length);
+              rainStr = `${avgR}%`;
+            }
+          }
+
+          return `
+            <div class="model-metric-row">
+              <span class="model-metric-val">${tempStr}</span>
+            </div>
+            <div class="model-metric-row model-row-rain">
+              <span class="model-metric-val cloud-val">${rainStr}</span>
+            </div>
+            <div class="model-metric-row model-row-cloud ${isLastModel ? '' : 'cloud-row'}">
+              <span class="model-metric-val cloud-val">${cloudStr}</span>
+            </div>
+          `;
+        }).join('');
+
+        const isHighlighted = highlightedSlotStart === startT ? ' slot-highlighted' : '';
+        colsHtml += `
+          <div class="station-band-col-item${isHighlighted}" data-slot-start="${startT}" style="left:${leftPixel}px;width:${width}px;background-color:${colBgColor};">
+            ${modelLinesHtml}
+          </div>
+        `;
       }
 
-      const daylightBtn = document.createElement('div');
-      daylightBtn.className = 'legend-btn legend-sun-btn';
-      daylightBtn.style.opacity = showDaylightLines ? '1' : '0.4';
-      daylightBtn.innerHTML = '<span>Dawn<br>&<br>Dusk</span>';
-      daylightBtn.onclick = () => {
-        showDaylightLines = !showDaylightLines;
-        daylightBtn.style.opacity = showDaylightLines ? '1' : '0.4';
-        chart.update();
-      };
-      container.appendChild(daylightBtn);
+      const activeCountLabel = `${enabledSpecs.length} ${enabledSpecs.length === 1 ? 'Model' : 'Models'}`;
 
-      const radarBtn = document.createElement('div');
-      radarBtn.className = 'legend-btn legend-radar-btn';
-      radarBtn.setAttribute('role', 'button');
-      radarBtn.setAttribute('aria-label', 'Apri Live Radar Meteo');
-      radarBtn.title = 'Apri Live Radar Meteo';
-      radarBtn.innerHTML = `
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="9"></circle>
-          <circle cx="12" cy="12" r="4.5"></circle>
-          <circle class="radar-core-dot" cx="12" cy="12" r="1.6"></circle>
-          <line class="radar-sweep-hand" x1="12" y1="12" x2="18.5" y2="5.5"></line>
-        </svg>
-        <span class="legend-radar-label">Live<br>Radar</span>
+      return `
+        <div class="hourly-band-section station-band" data-station="${stationKey}" style="height:${17 + rowsHeightPx}px;">
+          <div class="station-band-header">${label} — Temp (°C), Rain Prob (%) &amp; Cloud Cover (%) · ${activeCountLabel}</div>
+          <div class="station-band-rows" style="height:${rowsHeightPx}px;">
+            <div class="hourly-labels-sidebar">
+              ${legendRowsHtml}
+            </div>
+            <div class="station-band-cols-layer" style="height:${rowsHeightPx}px;">
+              ${colsHtml}
+            </div>
+          </div>
+        </div>
       `;
-      radarBtn.onclick = () => openRadarLightbox();
-      container.appendChild(radarBtn);
-
-      const themeBtn = document.createElement('div');
-      themeBtn.className = 'legend-btn legend-theme-btn';
-      themeBtn.id = 'themeToggleBtn';
-      themeBtn.setAttribute('role', 'button');
-      themeBtn.setAttribute('aria-label', 'Cambia tema');
-      themeBtn.title = 'Cambia tema';
-      themeBtn.style.borderBottomColor = 'var(--border-main)';
-      themeBtn.innerHTML = `
-        ${getThemeIconSvg().replace('<svg ', '<svg id="themeIcon" ')}
-        <span>${isDarkTheme ? 'Light<br>Mode' : 'Dark<br>Mode'}</span>
-      `;
-      themeBtn.onclick = () => toggleTheme();
-      container.appendChild(themeBtn);
     }
 
-    function createDatasetLegendBtn(chart, datasetIndex) {
-      const ds = chart.data.datasets[datasetIndex];
-      const btn = document.createElement('div');
-      btn.className = 'legend-btn';
-      btn.style.borderBottomColor = ds.borderColor;
-      btn.style.opacity = datasetVisibility[datasetIndex] ? '1' : '0.4';
-      btn.innerHTML = `<span>${LEGEND_LABELS_HTML[datasetIndex]}</span>`;
-      btn.onclick = () => {
-        datasetVisibility[datasetIndex] = !datasetVisibility[datasetIndex];
-        const m = chart.getDatasetMeta(datasetIndex);
-        m.hidden = !datasetVisibility[datasetIndex];
-        btn.style.opacity = datasetVisibility[datasetIndex] ? '1' : '0.4';
-        chart.update();
-      };
-      return btn;
-    }
-
-    function renderHourlyInfoBar(ticks, chart) {
+    function renderHourlyInfoBar(rawData, chart, ticks) {
       const xAxis = chart.scales.x;
       if (!xAxis) return;
       const container = document.getElementById('hourlyInfoBar');
-      container.innerHTML = '';
-      const now = Date.now(), chartPaddingLeft = 5;
+      const currentRealTime = Date.now();
 
-      const labelsCol = document.createElement('div');
-      labelsCol.className = 'hourly-row-labels';
-      labelsCol.innerHTML = `
-        <span class="hourly-row-label hourly-label-stars">WIND<br>RATING</span>
-        <span class="hourly-row-label hourly-label-temp">TEMP °C</span>
-        <span class="hourly-row-label hourly-label-weather">WEATHER</span>
-      `;
-      container.appendChild(labelsCol);
-
-      const firstStartT = ticks[0];
-      const firstTickX = xAxis.getPixelForValue(firstStartT) + chartPaddingLeft;
-      const labelOffset = Math.max(0, (labelsCol.offsetWidth || 38) + 2 - firstTickX);
+      let mainColsHtml = '';
 
       const activeModelKeys = MODEL_FIELDS
-        .filter(m => datasetVisibility[m.datasetIndex])
+        .filter(m => Boolean(datasetVisibility[m.datasetIndex]))
         .map(m => m.key);
 
       for (let i = 0; i < ticks.length - 1; i++) {
         let startT = ticks[i], endT = ticks[i + 1];
-        let leftPixel = xAxis.getPixelForValue(startT) + chartPaddingLeft + labelOffset;
-        let rightPixel = xAxis.getPixelForValue(endT) + chartPaddingLeft + labelOffset;
+        let leftPixel = xAxis.getPixelForValue(startT), rightPixel = xAxis.getPixelForValue(endT);
         let width = rightPixel - leftPixel;
-        if (width <= 0) continue;
+        if (width <= 2) continue;
 
-        let matched = globalRawData.filter(item => item.time >= startT && item.time < endT);
-        let isPast = startT <= now;
+        let dateObj = new Date(startT);
+        let dayOfYear = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / (24 * 60 * 60 * 1000));
+        let colBgColor = isDarkTheme
+          ? ((dayOfYear % 2 === 0) ? 'rgba(17, 34, 64, 0.7)' : 'rgba(11, 23, 46, 0.95)')
+          : ((dayOfYear % 2 === 0) ? 'rgba(248, 250, 252, 0.7)' : 'rgba(241, 245, 249, 1)');
+
+        let matchedItems = rawData.filter(item => item.time >= startT && item.time < endT);
         let activeStars = 0;
+        let isPast = startT <= currentRealTime;
 
         if (isPast) {
-          let reals = globalRealDeltaPoints
+          let realVals = globalRealDeltaPoints
             .filter(pt => pt.time >= startT && pt.time < endT)
             .map(pt => pt.real_delta);
 
-          if (reals.length === 0 && matched.length > 0) {
-            reals = matched
-              .filter(m => m.real_delta != null && !isNaN(m.real_delta))
-              .map(m => Number(m.real_delta));
+          if (realVals.length === 0 && matchedItems.length > 0) {
+            realVals = matchedItems
+              .filter(item => item.real_delta != null && !isNaN(item.real_delta))
+              .map(item => Number(item.real_delta));
           }
 
-          if (reals.length > 0) {
-            activeStars = getActiveStarsCount(reals.reduce((a, b) => a + b, 0) / reals.length);
+          if (realVals.length > 0) {
+            activeStars = getActiveStarsCount(realVals.reduce((a, b) => a + b, 0) / realVals.length);
           }
         } else {
-          if (matched.length > 0 && activeModelKeys.length > 0) {
-            let models = [];
-            matched.forEach(m => {
+          if (matchedItems.length > 0 && activeModelKeys.length > 0) {
+            let vals = [];
+            matchedItems.forEach(item => {
               activeModelKeys.forEach(k => {
-                if (m[k] != null && !isNaN(m[k])) models.push(Number(m[k]));
+                if (item[k] != null && !isNaN(item[k])) vals.push(Number(item[k]));
               });
             });
-            if (models.length > 0) {
-              activeStars = getActiveStarsCount(models.reduce((a, b) => a + b, 0) / models.length);
+            if (vals.length > 0) {
+              activeStars = getActiveStarsCount(vals.reduce((a, b) => a + b, 0) / vals.length);
             }
           }
         }
 
-        let tempVal = null, weatherSvg = '—';
-        let omMatch = globalOpenMeteoData.times.map((t, idx) => (t >= startT && t < endT) ? idx : -1).filter(idx => idx !== -1);
-        if (omMatch.length > 0) {
-          let temps = omMatch.map(idx => globalOpenMeteoData.temps[idx]).filter(v => v != null);
-          if (temps.length) tempVal = Math.round(temps.reduce((a,b)=>a+b,0)/temps.length);
-          weatherSvg = getWeatherSvg(globalOpenMeteoData.codes[omMatch[0]], globalOpenMeteoData.times[omMatch[0]]);
+        let tempValue = null, tempText = '--', weatherSvgHtml = '—';
+        let omMatchedIndices = globalOpenMeteoData.times.map((t, idx) => (t >= startT && t < endT) ? idx : -1).filter(idx => idx !== -1);
+
+        if (omMatchedIndices.length > 0) {
+          let validTemps = omMatchedIndices.map(idx => globalOpenMeteoData.temps[idx]).filter(v => v != null);
+          if (validTemps.length > 0) {
+            tempValue = Math.round(validTemps.reduce((a, b) => a + b, 0) / validTemps.length);
+            tempText = `${tempValue}`;
+          }
+          let midIdx = omMatchedIndices[Math.floor(omMatchedIndices.length / 2)];
+          weatherSvgHtml = getWeatherSvg(globalOpenMeteoData.codes[midIdx], globalOpenMeteoData.times[midIdx]);
         }
 
-        const col = document.createElement('div');
-        col.className = 'hourly-col-wrapper';
-        col.style.left = `${leftPixel}px`;
-        col.style.width = `${width}px`;
-        if (i === 0) col.style.borderLeft = '1px dashed var(--border-main)';
-        col.innerHTML = `
-          ${getVerticalHourlyStarsHTML(activeStars, isPast)}
-          <span class="hourly-temp-badge" style="${getTempBadgeStyle(tempVal)}">${tempVal != null ? tempVal + '°' : '--'}</span>
-          <div class="hourly-weather-icon">${weatherSvg}</div>
+        const isHighlighted = highlightedSlotStart === startT ? ' slot-highlighted' : '';
+        mainColsHtml += `
+          <div class="hourly-col-wrapper${isHighlighted}" data-slot-start="${startT}" style="left:${leftPixel}px;width:${width}px;background-color:${colBgColor};">
+            ${getVerticalHourlyStarsHTML(activeStars, isPast)}
+            <div><span class="hourly-temp-badge" style="${getTempBadgeStyle(tempValue)}">${tempText}</span></div>
+            <div class="hourly-weather-icon">${weatherSvgHtml}</div>
+          </div>
         `;
-        container.appendChild(col);
+      }
+
+      const bolzanoBandHtml = buildStationBandHtml('Bolzano', 'bolzano', chart, ticks, currentRealTime);
+      const ghediBandHtml = buildStationBandHtml('Ghedi', 'ghedi', chart, ticks, currentRealTime);
+
+      function getActualBarHeight() {
+        const innerHeight = Array.from(container.children)
+          .filter(el => !el.classList.contains('hourly-continuous-highlight'))
+          .reduce((sum, el) => sum + el.offsetHeight, 0);
+        return innerHeight > 0 ? innerHeight : container.scrollHeight;
+      }
+
+      function syncRightSidebarHeight() {
+        const leftMain = document.querySelector('.wrapper-left-main');
+        const rightCol = document.querySelector('.right-sidebar-col');
+        const spotsWrapper = document.querySelector('.spots-container-wrapper');
+        if (!leftMain || !rightCol) return;
+        const targetHeight = leftMain.scrollHeight || leftMain.getBoundingClientRect().height;
+        if (targetHeight > 0) {
+          rightCol.style.height = `${Math.round(targetHeight)}px`;
+          rightCol.style.maxHeight = `${Math.round(targetHeight)}px`;
+          if (spotsWrapper) {
+            spotsWrapper.style.height = `${Math.round(targetHeight)}px`;
+            spotsWrapper.style.maxHeight = `${Math.round(targetHeight)}px`;
+          }
+        }
+      }
+
+      function syncContinuousHighlight() {
+        container.querySelectorAll('.hourly-continuous-highlight').forEach(el => el.remove());
+        const chartContainerEl = document.querySelector('.chart-container');
+        if (chartContainerEl) {
+          chartContainerEl.querySelectorAll('.chart-slot-highlight').forEach(el => el.remove());
+        }
+        if (highlightedSlotStart === null || highlightedSlotStart === undefined) return;
+        const leftPx = xAxis.getPixelForValue(highlightedSlotStart);
+        const rightPx = xAxis.getPixelForValue(highlightedSlotStart + (3 * 60 * 60 * 1000));
+        const bandWidth = rightPx - leftPx;
+        if (bandWidth <= 2 || rightPx < xAxis.left || leftPx > xAxis.right) return;
+
+        const actualBarHeight = getActualBarHeight();
+        const highlightEl = document.createElement('div');
+        highlightEl.className = 'hourly-continuous-highlight';
+        highlightEl.style.left = `${leftPx}px`;
+        highlightEl.style.width = `${bandWidth}px`;
+        highlightEl.style.height = `${actualBarHeight}px`;
+        container.appendChild(highlightEl);
+
+        if (chartContainerEl && chart.scales.y) {
+          const clampedLeft = Math.max(leftPx, xAxis.left);
+          const clampedRight = Math.min(rightPx, xAxis.right);
+          const chartBandWidth = clampedRight - clampedLeft;
+          if (chartBandWidth > 1) {
+            const chartHighlightEl = document.createElement('div');
+            chartHighlightEl.className = 'chart-slot-highlight';
+            chartHighlightEl.style.left = `${clampedLeft}px`;
+            chartHighlightEl.style.width = `${chartBandWidth}px`;
+            chartHighlightEl.style.top = `${chart.scales.y.top}px`;
+            chartHighlightEl.style.height = `${Math.max(0, chart.scales.y.bottom - chart.scales.y.top)}px`;
+            chartContainerEl.appendChild(chartHighlightEl);
+          }
+        }
+      }
+
+      container.style.minHeight = '0px';
+      container.style.height = 'auto';
+
+      container.innerHTML = `
+        <div class="hourly-band-section main-band">
+          <div class="hourly-labels-sidebar">
+            <span class="row-label">Wind<br>Rating</span>
+            <span class="row-label">Temp °C</span>
+            <span class="row-label">Weather</span>
+          </div>
+          ${mainColsHtml}
+        </div>
+        ${bolzanoBandHtml}
+        ${ghediBandHtml}
+      `;
+
+      const maxBarHeight = 591;
+      container.style.minHeight = `${maxBarHeight}px`;
+      container.style.height = `${maxBarHeight}px`;
+
+      syncRightSidebarHeight();
+      syncContinuousHighlight();
+
+      function applySlotHighlightState() {
+        container.querySelectorAll('[data-slot-start]').forEach(el => {
+          el.classList.toggle('slot-highlighted', Number(el.dataset.slotStart) === highlightedSlotStart);
+        });
+        syncContinuousHighlight();
+      }
+
+      container.querySelectorAll('[data-slot-start]').forEach(colEl => {
+        colEl.addEventListener('click', () => {
+          const clickedSlot = Number(colEl.dataset.slotStart);
+          highlightedSlotStart = (highlightedSlotStart === clickedSlot) ? null : clickedSlot;
+          applySlotHighlightState();
+        });
+      });
+
+      const canvasEl = chart.canvas;
+      if (canvasEl && canvasEl.dataset.slotClickBound !== 'true') {
+        canvasEl.dataset.slotClickBound = 'true';
+        canvasEl.addEventListener('click', (evt) => {
+          if (!chartInstance || !chartInstance.scales || !chartInstance.scales.x) return;
+          const activeX = chartInstance.scales.x;
+          const rect = canvasEl.getBoundingClientRect();
+          const clickX = evt.clientX - rect.left;
+          if (clickX < activeX.left || clickX > activeX.right) return;
+          const clickTs = activeX.getValueForPixel(clickX);
+          const matchedCol = Array.from(container.querySelectorAll('[data-slot-start]')).find(el => {
+            const s = Number(el.dataset.slotStart);
+            return clickTs >= s && clickTs < (s + 3 * 60 * 60 * 1000);
+          });
+          if (!matchedCol) return;
+          const clickedSlot = Number(matchedCol.dataset.slotStart);
+          highlightedSlotStart = (highlightedSlotStart === clickedSlot) ? null : clickedSlot;
+          applySlotHighlightState();
+        });
       }
     }
 
@@ -1453,13 +2030,13 @@
       countdownIntervalId = setInterval(() => {
         updateCountdownDisplay();
         if (currentTargetTimestamp && Date.now() >= currentTargetTimestamp) {
-          runScheduledCycle();
+          runDesktopRefreshCycle();
         }
       }, 1000);
     }
 
-    function runScheduledCycle() {
-      loadAllData();
+    function runDesktopRefreshCycle() {
+      loadChartData();
       refreshAllMedia();
       scheduleNextRefresh();
     }
@@ -1480,20 +2057,20 @@
       currentTargetTimestamp = now.getTime() + delayMs;
       startCountdownTimer();
 
-      refreshTimeoutId = setTimeout(runScheduledCycle, delayMs);
+      refreshTimeoutId = setTimeout(runDesktopRefreshCycle, delayMs);
     }
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && currentTargetTimestamp) {
         if (Date.now() >= currentTargetTimestamp) {
-          runScheduledCycle();
+          runDesktopRefreshCycle();
         } else {
           updateCountdownDisplay();
         }
       }
     });
 
-    loadAllData();
+    loadChartData();
     refreshAllMedia();
     scheduleNextRefresh();
   </script>
