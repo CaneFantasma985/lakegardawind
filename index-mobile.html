@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Lake Garda Wind Forecast - Live Pressure Delta</title>
+  <title>Weather Forecasts Data Comparison</title>
   <!-- Chart.js + Adapter Luxon -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
@@ -241,16 +241,15 @@
       flex-direction: column;
       gap: 1px;
       padding: 3px 2px;
-      transition: background-color 0.15s ease, transform 0.1s ease;
-      animation: radarPulseLight 2.2s infinite ease-in-out;
+      box-shadow: none;
+      transition: background-color 0.15s ease;
     }
     body.dark-theme .legend-radar-btn {
       background: rgba(56, 189, 248, 0.16);
-      animation: radarPulseDark 2.2s infinite ease-in-out;
+      box-shadow: none;
     }
     .legend-radar-btn:active {
-      transform: scale(0.95);
-      animation: none;
+      box-shadow: none;
     }
     .legend-radar-label {
       display: inline-block;
@@ -354,6 +353,9 @@
       height: 280px;
       position: relative;
     }
+    .chart-container canvas {
+      transform: translateX(5px);
+    }
     #loading {
       position: absolute;
       top: 50%;
@@ -382,12 +384,14 @@
       top: 0;
       left: 5px;
       bottom: 0;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border-light);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 3px 4px 1px;
-      z-index: 2;
+      padding: 4px 4px 4px 4px;
+      z-index: 3;
       pointer-events: none;
       text-align: center;
     }
@@ -424,7 +428,11 @@
     .star-on-past { color: var(--star-past); }
     .star-on-future { color: var(--star-future); }
     .star-off { color: var(--star-off); }
-    .hourly-temp-badge { font-size: 0.58rem; font-weight: 800; padding: 1px 2px; border-radius: 3px; }
+    .hourly-temp-badge { font-size: 0.58rem; font-weight: 800; padding: 1px 3px; border-radius: 3px; }
+    body.dark-theme .hourly-temp-badge {
+      color: #f8fafc !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+    }
     .hourly-weather-icon { display: flex; align-items: center; height: 14px; color: var(--svg-icon); }
     .hourly-weather-icon svg { width: 14px; height: 14px; fill: currentColor; }
 
@@ -455,13 +463,13 @@
       background: transparent;
     }
     .spot-section {
-      background: var(--bg-spot-item);
-      padding: 4px;
-      border-radius: 6px;
+      background: transparent;
+      padding: 2px;
+      border-radius: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      border: 1px solid var(--border-main);
+      border: none;
     }
     .spot-label {
       font-size: 0.65rem;
@@ -481,7 +489,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      border: 1px solid var(--border-main);
+      border: none;
     }
     .spot-img-box img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -588,6 +596,207 @@
       height: 100%;
       border: none;
     }
+  
+    .hourly-info-bar {
+      height: auto !important;
+      min-height: 75px;
+      overflow: visible !important;
+      display: flex;
+      flex-direction: column;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+    .mobile-main-band-wrap {
+      position: relative;
+      width: 100%;
+      height: 75px;
+      padding-left: 5px;
+      padding-right: 5px;
+      border-bottom: 1px solid var(--border-main);
+    }
+    .mobile-station-band {
+      position: relative;
+      width: 100%;
+      border-bottom: 1px solid var(--border-main);
+    }
+    .mobile-station-band:last-child {
+      border-bottom: none;
+    }
+    .mobile-station-header {
+      height: 15px;
+      line-height: 15px;
+      font-size: 0.54rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--accent-blue);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      padding-left: 6px;
+    }
+    .mobile-station-body {
+      position: relative;
+      width: 100%;
+    }
+    .mobile-station-labels {
+      position: absolute;
+      top: 0;
+      left: 5px;
+      bottom: 0;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border-light);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding-left: 3px;
+    }
+    .mobile-station-cols {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .mobile-station-col {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      border-right: 1px dashed var(--border-main);
+      cursor: pointer;
+    }
+    .mobile-metric-cell {
+      height: 14px;
+      line-height: 14px;
+      font-size: 0.52rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1px;
+      color: var(--text-primary);
+    }
+    body.dark-theme .mobile-metric-cell {
+      color: #f1f5f9;
+    }
+    .mobile-metric-label {
+      justify-content: flex-start;
+      gap: 2px;
+      padding: 0 2px;
+      color: var(--text-secondary);
+      font-weight: 800;
+      font-size: 0.48rem;
+    }
+    .mobile-metric-rain {
+      background-color: rgba(56, 189, 248, 0.18);
+      color: var(--accent-blue);
+    }
+    body.dark-theme .mobile-metric-rain {
+      background-color: rgba(56, 189, 248, 0.16);
+    }
+    .mobile-metric-cloud {
+      background-color: rgba(148, 163, 184, 0.20);
+      color: var(--text-muted);
+      border-bottom: 1px dashed var(--border-light);
+    }
+    body.dark-theme .mobile-metric-cloud {
+      background-color: rgba(148, 163, 184, 0.14);
+    }
+    .mobile-metric-cloud:last-child {
+      border-bottom: none;
+    }
+    .mobile-model-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .mobile-mini-icon {
+      width: 8px;
+      height: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mobile-mini-icon svg {
+      width: 8px;
+      height: 8px;
+      fill: currentColor;
+    }
+    .mobile-slot-highlight,
+    .mobile-chart-slot-highlight {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background-color: rgba(250, 204, 21, 0.11);
+      border-left: 1.5px solid rgba(202, 138, 4, 0.5);
+      border-right: 1.5px solid rgba(202, 138, 4, 0.5);
+      pointer-events: none;
+      z-index: 5;
+    }
+    body.dark-theme .mobile-slot-highlight,
+    body.dark-theme .mobile-chart-slot-highlight {
+      background-color: rgba(250, 204, 21, 0.08);
+      border-left: 1.5px solid rgba(250, 204, 21, 0.35);
+      border-right: 1.5px solid rgba(250, 204, 21, 0.35);
+    }
+
+  
+    .mobile-band-toggle-row {
+      width: 100%;
+      height: 26px;
+      background: rgba(101, 213, 64, 0.40);
+      border-top: 1px solid rgba(77, 185, 51, 0.56);
+      border-bottom: 1px solid rgba(77, 185, 51, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: #245c18;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease;
+    }
+    body.dark-theme .mobile-band-toggle-row {
+      background: rgba(98, 212, 74, 0.27);
+      border-top: 1px solid rgba(132, 224, 98, 0.45);
+      border-bottom: 1px solid rgba(132, 224, 98, 0.45);
+      color: #bbf7c1;
+    }
+    .mobile-band-toggle-row.is-open {
+      background: rgba(101, 213, 64, 0.54);
+      color: #184210;
+    }
+    body.dark-theme .mobile-band-toggle-row.is-open {
+      background: rgba(98, 212, 74, 0.38);
+      color: #dcfce0;
+    }
+    .mobile-band-toggle-chevron {
+      font-size: 0.72rem;
+      line-height: 1;
+      transition: transform 0.15s ease;
+      display: inline-block;
+    }
+    .mobile-band-toggle-row.is-open .mobile-band-toggle-chevron {
+      transform: rotate(180deg);
+    }
+    .mobile-stations-drawer {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+    }
+    .mobile-stations-drawer.is-open {
+      display: flex;
+    }
+
   </style>
 </head>
 <body>
@@ -707,6 +916,12 @@
     let globalRealDeltaPoints = [];
     let globalOpenMeteoData = { times: [], temps: [], codes: [] };
     let globalSunData = { sunrises: [], sunsets: [] };
+    let globalStationModels = {
+      bolzano: { times: [], models: {} },
+      ghedi: { times: [], models: {} }
+    };
+    let highlightedSlotStart = null;
+    let stationsDrawerOpen = false;
     let showDaylightLines = false;
     let datasetVisibility = [true, true, true, true, true];
     let latestDataTimestamp = null;
@@ -926,13 +1141,13 @@
     function getTempBadgeStyle(temp) {
       if (temp === null || isNaN(temp)) {
         return isDarkTheme
-          ? 'background-color: #162b4d; color: #94a3b8;'
-          : 'background-color: #e2e8f0; color: #64748b;';
+          ? 'background-color: #1e3a5f; color: #e2e8f0; border: 1px solid #335c8d;'
+          : 'background-color: #e2e8f0; color: #475569;';
       }
       let t = Math.max(0, Math.min(35, temp));
       let hue = (1 - (t / 35)) * 220;
       if (isDarkTheme) {
-        return `background-color: hsla(${hue}, 75%, 35%, 0.45); color: hsl(${hue}, 90%, 82%); border: 1px solid hsla(${hue}, 80%, 50%, 0.35);`;
+        return `background-color: hsla(${hue}, 75%, 32%, 0.65); color: #f8fafc; border: 1px solid hsla(${hue}, 85%, 60%, 0.5);`;
       }
       return `background-color: hsl(${hue}, 85%, 84%); color: hsl(${hue}, 95%, 22%);`;
     }
@@ -1037,6 +1252,11 @@
 
         const ghedi = jsonMain.ghedi_e_bolzano ? jsonMain.ghedi_e_bolzano[0] : null;
         const bolzano = jsonMain.ghedi_e_bolzano ? jsonMain.ghedi_e_bolzano[1] : null;
+
+        globalStationModels = {
+          bolzano: extractStationModelSeries(bolzano),
+          ghedi: extractStationModelSeries(ghedi)
+        };
 
         if (ghedi && bolzano) {
           globalRawData = ghedi.hourly.time.map((t, idx) => {
@@ -1303,9 +1523,134 @@
         const m = chart.getDatasetMeta(datasetIndex);
         m.hidden = !datasetVisibility[datasetIndex];
         btn.style.opacity = datasetVisibility[datasetIndex] ? '1' : '0.4';
-        chart.update();
+        chart.update('none');
+        renderHourlyInfoBar(chart.scales.x.ticks.map(t => t.value), chart);
       };
       return btn;
+    }
+
+    const MOBILE_STATION_MODELS = [
+      { key: 'meteoswiss_icon_ch1', short: 'CH1', datasetIndex: 1, color: '#eab308' },
+      { key: 'meteofrance_seamless', short: 'MF', datasetIndex: 2, color: '#10b981' },
+      { key: 'icon_seamless', short: 'ICON', datasetIndex: 3, color: '#a78bfa' },
+      { key: 'gfs_seamless', short: 'GFS', datasetIndex: 4, color: '#f97316' }
+    ];
+
+    const CHART_SHIFT_PX = 5;
+
+    function pickMobileModelSeries(hourly, baseField, modelKey) {
+      if (!hourly) return null;
+      const candidates = [`${baseField}_${modelKey}`, `${modelKey}_${baseField}`, modelKey];
+      for (const name of candidates) {
+        if (Array.isArray(hourly[name])) return hourly[name];
+      }
+      if (hourly.models && hourly.models[modelKey] && Array.isArray(hourly.models[modelKey][baseField])) {
+        return hourly.models[modelKey][baseField];
+      }
+      if (modelKey === 'meteofrance_seamless') {
+        for (const alt of [`${baseField}_meteofrance_arome_france`, `${baseField}_meteofrance_arpege_europe`]) {
+          if (Array.isArray(hourly[alt])) return hourly[alt];
+        }
+      }
+      return null;
+    }
+
+    function extractStationModelSeries(stationObj) {
+      const emptyResult = { times: [], models: {} };
+      MOBILE_STATION_MODELS.forEach(spec => {
+        emptyResult.models[spec.key] = { temps: [], clouds: [], rainProbs: [] };
+      });
+      if (!stationObj || !stationObj.hourly || !Array.isArray(stationObj.hourly.time)) return emptyResult;
+      const hourly = stationObj.hourly;
+      const times = hourly.time.map(t => {
+        const d = parseLocalDate(t);
+        d.setMinutes(0, 0, 0);
+        return d.getTime();
+      });
+      const models = {};
+      MOBILE_STATION_MODELS.forEach(spec => {
+        models[spec.key] = {
+          temps: pickMobileModelSeries(hourly, 'temperature_2m', spec.key) || [],
+          clouds: pickMobileModelSeries(hourly, 'cloud_cover', spec.key) || [],
+          rainProbs: pickMobileModelSeries(hourly, 'precipitation_probability', spec.key) || []
+        };
+      });
+      return { times, models };
+    }
+
+    function buildMobileStationBand(label, stationKey, ticks, xAxis, chartPaddingLeft) {
+      const stationData = globalStationModels[stationKey] || { times: [], models: {} };
+      const enabledSpecs = MOBILE_STATION_MODELS.filter(spec => Boolean(datasetVisibility[spec.datasetIndex]));
+      const rowsCount = enabledSpecs.length * 3;
+      const bodyHeight = Math.max(16, rowsCount * 14);
+      const plotStartPx = chartPaddingLeft + (xAxis.left || 0) + CHART_SHIFT_PX;
+      const labelColLeft = 5;
+      const labelColWidth = Math.max(38, plotStartPx - labelColLeft);
+
+      const rainSvg = '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M8 22l-1 2m6-2l-1 2m6-2l-1 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      const cloudSvg = '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
+
+      const labelsHtml = enabledSpecs.length > 0
+        ? enabledSpecs.map(spec => `
+            <div class="mobile-metric-cell mobile-metric-label">
+              <span class="mobile-model-dot" style="background:${spec.color}"></span><span>${spec.short} °</span>
+            </div>
+            <div class="mobile-metric-cell mobile-metric-label mobile-metric-rain">
+              <span class="mobile-mini-icon">${rainSvg}</span><span>${spec.short} %</span>
+            </div>
+            <div class="mobile-metric-cell mobile-metric-label mobile-metric-cloud">
+              <span class="mobile-mini-icon">${cloudSvg}</span><span>${spec.short} %</span>
+            </div>
+          `).join('')
+        : '<div class="mobile-metric-cell" style="color:var(--text-muted)">–</div>';
+
+      let colsHtml = '';
+      for (let i = 0; i < ticks.length - 1; i++) {
+        const startT = ticks[i];
+        const endT = ticks[i + 1];
+        const leftPixel = xAxis.getPixelForValue(startT) + chartPaddingLeft + CHART_SHIFT_PX;
+        const rightPixel = xAxis.getPixelForValue(endT) + chartPaddingLeft + CHART_SHIFT_PX;
+        const width = rightPixel - leftPixel;
+        if (width <= 0) continue;
+
+        const matchedIdx = stationData.times
+          .map((t, idx) => (t >= startT && t < endT) ? idx : -1)
+          .filter(idx => idx !== -1);
+
+        const cellsHtml = enabledSpecs.map(spec => {
+          const series = stationData.models[spec.key] || { temps: [], clouds: [], rainProbs: [] };
+          let tStr = '–', rStr = '–', cStr = '–';
+          if (matchedIdx.length > 0) {
+            const vT = matchedIdx.map(idx => series.temps[idx]).filter(v => v != null && !isNaN(v)).map(Number);
+            if (vT.length > 0) tStr = `${Math.round(vT.reduce((a, b) => a + b, 0) / vT.length)}°`;
+            const vR = matchedIdx.map(idx => series.rainProbs[idx]).filter(v => v != null && !isNaN(v)).map(Number);
+            if (vR.length > 0) rStr = `${Math.round(vR.reduce((a, b) => a + b, 0) / vR.length)}%`;
+            const vC = matchedIdx.map(idx => series.clouds[idx]).filter(v => v != null && !isNaN(v)).map(Number);
+            if (vC.length > 0) cStr = `${Math.round(vC.reduce((a, b) => a + b, 0) / vC.length)}%`;
+          }
+          return `
+            <div class="mobile-metric-cell">${tStr}</div>
+            <div class="mobile-metric-cell mobile-metric-rain">${rStr}</div>
+            <div class="mobile-metric-cell mobile-metric-cloud">${cStr}</div>
+          `;
+        }).join('');
+
+        colsHtml += `
+          <div class="mobile-station-col" data-slot-start="${startT}" style="left:${leftPixel}px;width:${width}px;border-left:none;">
+            ${cellsHtml}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="mobile-station-band">
+          <div class="mobile-station-header" style="padding-left:${plotStartPx + 2}px;">${label} · Temp / Rain / Cloud</div>
+          <div class="mobile-station-body" style="height:${bodyHeight}px;">
+            <div class="mobile-station-labels" style="left:${labelColLeft}px;width:${labelColWidth}px;">${labelsHtml}</div>
+            <div class="mobile-station-cols">${colsHtml}</div>
+          </div>
+        </div>
+      `;
     }
 
     function renderHourlyInfoBar(ticks, chart) {
@@ -1314,19 +1659,23 @@
       const container = document.getElementById('hourlyInfoBar');
       container.innerHTML = '';
       const now = Date.now(), chartPaddingLeft = 5;
+      const plotStartPx = chartPaddingLeft + (xAxis.left || 0) + CHART_SHIFT_PX;
+      const labelColLeft = 5;
+      const labelColWidth = Math.max(38, plotStartPx - labelColLeft);
+
+      const mainWrap = document.createElement('div');
+      mainWrap.className = 'mobile-main-band-wrap';
 
       const labelsCol = document.createElement('div');
       labelsCol.className = 'hourly-row-labels';
+      labelsCol.style.left = `${labelColLeft}px`;
+      labelsCol.style.width = `${labelColWidth}px`;
       labelsCol.innerHTML = `
         <span class="hourly-row-label hourly-label-stars">WIND<br>RATING</span>
         <span class="hourly-row-label hourly-label-temp">TEMP °C</span>
         <span class="hourly-row-label hourly-label-weather">WEATHER</span>
       `;
-      container.appendChild(labelsCol);
-
-      const firstStartT = ticks[0];
-      const firstTickX = xAxis.getPixelForValue(firstStartT) + chartPaddingLeft;
-      const labelOffset = Math.max(0, (labelsCol.offsetWidth || 38) + 2 - firstTickX);
+      mainWrap.appendChild(labelsCol);
 
       const activeModelKeys = MODEL_FIELDS
         .filter(m => datasetVisibility[m.datasetIndex])
@@ -1334,8 +1683,8 @@
 
       for (let i = 0; i < ticks.length - 1; i++) {
         let startT = ticks[i], endT = ticks[i + 1];
-        let leftPixel = xAxis.getPixelForValue(startT) + chartPaddingLeft + labelOffset;
-        let rightPixel = xAxis.getPixelForValue(endT) + chartPaddingLeft + labelOffset;
+        let leftPixel = xAxis.getPixelForValue(startT) + chartPaddingLeft + CHART_SHIFT_PX;
+        let rightPixel = xAxis.getPixelForValue(endT) + chartPaddingLeft + CHART_SHIFT_PX;
         let width = rightPixel - leftPixel;
         if (width <= 0) continue;
 
@@ -1381,15 +1730,108 @@
 
         const col = document.createElement('div');
         col.className = 'hourly-col-wrapper';
+        col.dataset.slotStart = String(startT);
         col.style.left = `${leftPixel}px`;
         col.style.width = `${width}px`;
-        if (i === 0) col.style.borderLeft = '1px dashed var(--border-main)';
+        col.style.cursor = 'pointer';
+        if (i === 0) col.style.borderLeft = 'none';
         col.innerHTML = `
           ${getVerticalHourlyStarsHTML(activeStars, isPast)}
           <span class="hourly-temp-badge" style="${getTempBadgeStyle(tempVal)}">${tempVal != null ? tempVal + '°' : '--'}</span>
           <div class="hourly-weather-icon">${weatherSvg}</div>
         `;
-        container.appendChild(col);
+        mainWrap.appendChild(col);
+      }
+
+      container.appendChild(mainWrap);
+
+      const toggleRow = document.createElement('div');
+      toggleRow.className = `mobile-band-toggle-row${stationsDrawerOpen ? ' is-open' : ''}`;
+      toggleRow.setAttribute('role', 'button');
+      toggleRow.setAttribute('aria-expanded', String(stationsDrawerOpen));
+      toggleRow.innerHTML = `
+        <span>Additional Weather Forecasts Data</span>
+        <span class="mobile-band-toggle-chevron">▾</span>
+      `;
+      container.appendChild(toggleRow);
+
+      const drawer = document.createElement('div');
+      drawer.className = `mobile-stations-drawer${stationsDrawerOpen ? ' is-open' : ''}`;
+      drawer.innerHTML =
+        buildMobileStationBand('Bolzano', 'bolzano', ticks, xAxis, chartPaddingLeft) +
+        buildMobileStationBand('Ghedi', 'ghedi', ticks, xAxis, chartPaddingLeft);
+      container.appendChild(drawer);
+
+      function syncMobileSlotHighlight() {
+        container.querySelectorAll('.mobile-slot-highlight').forEach(el => el.remove());
+        const chartContainerEl = document.querySelector('.chart-container');
+        if (chartContainerEl) {
+          chartContainerEl.querySelectorAll('.mobile-chart-slot-highlight').forEach(el => el.remove());
+        }
+        if (highlightedSlotStart === null || highlightedSlotStart === undefined) return;
+        const leftPx = xAxis.getPixelForValue(highlightedSlotStart) + chartPaddingLeft + CHART_SHIFT_PX;
+        const rightPx = xAxis.getPixelForValue(highlightedSlotStart + (3 * 60 * 60 * 1000)) + chartPaddingLeft + CHART_SHIFT_PX;
+        const bandWidth = rightPx - leftPx;
+        if (bandWidth <= 1) return;
+
+        const highlightHeight = stationsDrawerOpen
+          ? container.scrollHeight
+          : (mainWrap ? mainWrap.offsetHeight : 75);
+
+        const barHighlight = document.createElement('div');
+        barHighlight.className = 'mobile-slot-highlight';
+        barHighlight.style.left = `${leftPx}px`;
+        barHighlight.style.width = `${bandWidth}px`;
+        barHighlight.style.height = `${highlightHeight}px`;
+        container.appendChild(barHighlight);
+
+        if (chartContainerEl && chart.scales.y) {
+          const chartHighlight = document.createElement('div');
+          chartHighlight.className = 'mobile-chart-slot-highlight';
+          chartHighlight.style.left = `${leftPx}px`;
+          chartHighlight.style.width = `${bandWidth}px`;
+          chartHighlight.style.top = `${chart.scales.y.top}px`;
+          chartHighlight.style.height = `${Math.max(0, chart.scales.y.bottom - chart.scales.y.top)}px`;
+          chartContainerEl.appendChild(chartHighlight);
+        }
+      }
+
+      syncMobileSlotHighlight();
+
+      toggleRow.addEventListener('click', () => {
+        stationsDrawerOpen = !stationsDrawerOpen;
+        toggleRow.classList.toggle('is-open', stationsDrawerOpen);
+        toggleRow.setAttribute('aria-expanded', String(stationsDrawerOpen));
+        drawer.classList.toggle('is-open', stationsDrawerOpen);
+        syncMobileSlotHighlight();
+      });
+
+      container.querySelectorAll('[data-slot-start]').forEach(el => {
+        el.addEventListener('click', () => {
+          const clicked = Number(el.dataset.slotStart);
+          highlightedSlotStart = (highlightedSlotStart === clicked) ? null : clicked;
+          syncMobileSlotHighlight();
+        });
+      });
+
+      const canvasEl = chart.canvas;
+      if (canvasEl) {
+        canvasEl.onclick = (evt) => {
+          if (!chartInstance || !chartInstance.scales || !chartInstance.scales.x) return;
+          const activeX = chartInstance.scales.x;
+          const activeTicks = (activeX.ticks && activeX.ticks.length > 1)
+            ? activeX.ticks.map(t => Number(t.value))
+            : ticks;
+          const rect = canvasEl.getBoundingClientRect();
+          const clickX = evt.clientX - rect.left - CHART_SHIFT_PX;
+          const clickTs = Number(activeX.getValueForPixel(clickX));
+          if (!Number.isFinite(clickTs)) return;
+          const matched = activeTicks.slice(0, -1).find(s => clickTs >= s && clickTs < s + (3 * 60 * 60 * 1000));
+          if (matched !== undefined) {
+            highlightedSlotStart = (highlightedSlotStart === matched) ? null : matched;
+            syncMobileSlotHighlight();
+          }
+        };
       }
     }
 
