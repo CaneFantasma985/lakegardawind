@@ -1493,21 +1493,23 @@
           const xAxis = chart.scales.x, yAxis = chart.scales.y, ctx = chart.ctx;
           ctx.save();
           const xPos = xAxis.left + 4;
-          const topEdgeY = yAxis.top + 20;
-          const bottomEdgeY = yAxis.bottom - 18;
+          const badgeH = 18;
+          const marginY = 20;
+          const topEdgeY = yAxis.top + marginY;
+          const bottomEdgeY = yAxis.bottom - marginY - badgeH;
 
           ctx.fillStyle = chartColors.badgeBg;
-          ctx.fillRect(xPos, topEdgeY, 44, 18);
+          ctx.fillRect(xPos, topEdgeY, 44, badgeH);
           ctx.strokeStyle = chartColors.badgeBorder;
-          ctx.strokeRect(xPos, topEdgeY, 44, 18);
+          ctx.strokeRect(xPos, topEdgeY, 44, badgeH);
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 11px sans-serif';
           ctx.fillText('Ora', xPos + 12, topEdgeY + 13);
 
           ctx.fillStyle = chartColors.badgeBg;
-          ctx.fillRect(xPos, bottomEdgeY, 48, 18);
+          ctx.fillRect(xPos, bottomEdgeY, 48, badgeH);
           ctx.strokeStyle = chartColors.badgeBorder;
-          ctx.strokeRect(xPos, bottomEdgeY, 48, 18);
+          ctx.strokeRect(xPos, bottomEdgeY, 48, badgeH);
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 11px sans-serif';
           ctx.fillText('Pelèr', xPos + 9, bottomEdgeY + 13);
