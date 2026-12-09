@@ -1391,7 +1391,7 @@
       if (chartInstance) chartInstance.destroy();
 
       const nowTime = new Date().getTime();
-      const baseMinDate = new Date(nowTime - (24 * 60 * 60 * 1000));
+      const baseMinDate = new Date(nowTime - (45 * 60 * 60 * 1000));
       baseMinDate.setMinutes(0, 0, 0);
       baseMinDate.setHours(Math.floor(baseMinDate.getHours() / 3) * 3);
       const minTime = baseMinDate.getTime();
