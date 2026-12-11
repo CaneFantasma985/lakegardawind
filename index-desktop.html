@@ -184,15 +184,15 @@
       font-weight: 800;
       color: var(--accent-blue);
     }
-.info-value-countdown {
-  font-size: 0.85rem; /* 0.85rem su desktop */
-  font-weight: 800;
-  color: var(--text-countdown);
-  white-space: nowrap;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-  text-transform: none;
-}
+    .info-value-countdown {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-countdown);
+      white-space: nowrap;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      text-transform: none;
+    }
     .header-radar-btn {
       position: relative;
       background: rgba(2, 132, 199, 0.12);
@@ -513,17 +513,7 @@
     }
     .hourly-band-section.station-band .hourly-labels-sidebar {
       justify-content: flex-start;
-      padding: 2px 4px 2px 6px;
-      gap: 0;
-    }
-    .hourly-band-section.station-band .hourly-col-wrapper {
-      position: relative;
-      top: auto;
-      bottom: auto;
-      left: auto !important;
-      flex-direction: column;
-      justify-content: flex-start;
-      padding: 2px 0;
+      padding: 0;
       gap: 0;
     }
     .station-band-cols-layer {
@@ -538,7 +528,7 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
-      padding: 2px 0;
+      padding: 0;
       border-right: 1px dashed var(--border-light);
       cursor: pointer;
       transition: none;
@@ -563,12 +553,14 @@
       justify-content: space-between;
       width: 100%;
       height: 17px;
+      min-height: 17px;
+      max-height: 17px;
       padding: 0 3px;
       font-size: 0.58rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      line-height: 1;
+      line-height: 17px;
       transition: opacity 0.15s ease, background-color 0.15s ease;
     }
     .model-metric-row.model-off {
@@ -673,10 +665,6 @@
     }
     body.dark-theme .hourly-col-wrapper:hover {
       box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.55);
-    }
-    .hourly-band-section.station-band .hourly-col-wrapper {
-      justify-content: space-between;
-      padding: 2px 0;
     }
     .hourly-band-section.main-band .hourly-col-wrapper {
       padding: 8px 0;
@@ -783,7 +771,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.2s ease;
+      transition: none;
     }
     .spot-img-box:hover img {
       transform: scale(1.05);
@@ -1147,6 +1135,12 @@
       return new Date(isoString);
     }
 
+    function toFiniteTemp(val) {
+      if (val === null || val === undefined || val === '') return null;
+      const num = typeof val === 'number' ? val : Number(String(val).trim().replace(',', '.'));
+      return Number.isFinite(num) ? num : null;
+    }
+
     function getActiveStarsCount(avgVal) {
       const absVal = Math.abs(avgVal);
       if (absVal >= 3.75) return 3;
@@ -1313,16 +1307,25 @@
 
         const nowMs = Date.now();
         globalRealDeltaPoints = realDeltaArray
-          .filter(item => item && item.time && item.real_delta !== null && item.real_delta !== undefined && !isNaN(item.real_delta))
+          .filter(item => {
+            if (!item || !item.time) return false;
+            const ts = new Date(item.time).getTime();
+            const hasDelta = item.real_delta !== null && item.real_delta !== undefined && !isNaN(item.real_delta);
+            const hasBolzanoTemp = toFiniteTemp(item.bolzano_temp) !== null;
+            const hasGhediTemp = toFiniteTemp(item.ghedi_temp) !== null;
+            return !isNaN(ts) && ts <= nowMs && (hasDelta || hasBolzanoTemp || hasGhediTemp);
+          })
           .map(item => ({
             time: new Date(item.time).getTime(),
-            real_delta: Number(item.real_delta)
+            real_delta: (item.real_delta !== null && item.real_delta !== undefined && !isNaN(item.real_delta)) ? Number(item.real_delta) : null,
+            bolzano_temp: toFiniteTemp(item.bolzano_temp),
+            ghedi_temp: toFiniteTemp(item.ghedi_temp)
           }))
-          .filter(pt => !isNaN(pt.time) && pt.time <= nowMs)
           .sort((a, b) => a.time - b.time);
 
         let realDeltaMap = {};
         globalRealDeltaPoints.forEach(pt => {
+          if (pt.real_delta === null) return;
           realDeltaMap[pt.time] = pt.real_delta;
           const tDateHour = new Date(pt.time);
           tDateHour.setMinutes(0, 0, 0);
@@ -1414,7 +1417,7 @@
       let maxAbsoluteValue = 0;
 
       globalRealDeltaPoints.forEach(pt => {
-        if (pt.time >= minTime && pt.time <= maxTime) {
+        if (pt.real_delta !== null && pt.time >= minTime && pt.time <= maxTime) {
           maxAbsoluteValue = Math.max(maxAbsoluteValue, Math.abs(pt.real_delta));
           realDelta.push({ x: pt.time, y: pt.real_delta });
         }
@@ -1677,38 +1680,62 @@
       return Boolean(datasetVisibility[fieldMeta.datasetIndex]);
     }
 
+    function getLiveDelta3hTempAvg(stationKey, startT, endT) {
+      const tempField = stationKey === 'bolzano' ? 'bolzano_temp' : 'ghedi_temp';
+      const vals = globalRealDeltaPoints
+        .filter(pt => pt.time >= startT && pt.time < endT)
+        .map(pt => pt[tempField])
+        .filter(v => v !== null && v !== undefined && !isNaN(v));
+      if (vals.length === 0) return null;
+      return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+    }
+
     function buildStationBandHtml(label, stationKey, chart, ticks, currentRealTime) {
       const xAxis = chart.scales.x;
       const stationData = globalStationModels[stationKey] || { times: [], models: {} };
+      const isLiveDeltaEnabled = Boolean(datasetVisibility[0]);
+      const liveDeltaColor = isDarkTheme ? '#38bdf8' : '#0284c7';
 
       const enabledSpecs = FORECAST_MODEL_SPECS.filter(spec => isModelEnabledInLegend(spec.key, chart));
-      const rowsCount = enabledSpecs.length * 3;
-      const rowsHeightPx = Math.max(20, rowsCount * 17 + 4);
+      const rowsCount = (isLiveDeltaEnabled ? 1 : 0) + (enabledSpecs.length * 3);
+      const rowsHeightPx = Math.max(17, rowsCount * 17);
 
       const cloudMiniSvg = '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
       const rainMiniSvg = '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M8 22l-1 2m6-2l-1 2m6-2l-1 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
-      const legendRowsHtml = enabledSpecs.length > 0
-        ? enabledSpecs.map((spec, idx) => {
-            const isLastModel = idx === enabledSpecs.length - 1;
-            return `
-              <div class="model-metric-row" title="${spec.key} - Temperature °C">
-                <span style="display:inline-flex;align-items:center;gap:3px;color:var(--text-secondary);font-weight:800;">
-                  <span class="model-dot" style="background:${spec.color};"></span>${spec.short} °C
-                </span>
-              </div>
-              <div class="model-metric-row model-row-rain" title="${spec.key} - Rain Probability %">
-                <span style="display:inline-flex;align-items:center;gap:3px;color:var(--accent-blue);font-weight:700;padding-left:8px;">
-                  <span class="station-row-icon">${rainMiniSvg}</span>${spec.short} %
-                </span>
-              </div>
-              <div class="model-metric-row model-row-cloud ${isLastModel ? '' : 'cloud-row'}" title="${spec.key} - Cloud Cover %">
-                <span style="display:inline-flex;align-items:center;gap:3px;color:var(--text-muted);font-weight:700;padding-left:8px;">
-                  <span class="station-row-icon">${cloudMiniSvg}</span>${spec.short} %
-                </span>
-              </div>
-            `;
-          }).join('')
+      const liveDeltaLegendRowHtml = isLiveDeltaEnabled
+        ? `
+          <div class="model-metric-row" title="Live Delta - Temperature °C">
+            <span style="display:inline-flex;align-items:center;gap:3px;color:var(--text-secondary);font-weight:800;">
+              <span class="model-dot" style="background:${liveDeltaColor};"></span>LIVE °C
+            </span>
+          </div>
+        `
+        : '';
+
+      const modelLegendRowsHtml = enabledSpecs.map((spec, idx) => {
+        const isLastModel = idx === enabledSpecs.length - 1;
+        return `
+          <div class="model-metric-row" title="${spec.key} - Temperature °C">
+            <span style="display:inline-flex;align-items:center;gap:3px;color:var(--text-secondary);font-weight:800;">
+              <span class="model-dot" style="background:${spec.color};"></span>${spec.short} °C
+            </span>
+          </div>
+          <div class="model-metric-row model-row-rain" title="${spec.key} - Rain Probability %">
+            <span style="display:inline-flex;align-items:center;gap:3px;color:var(--accent-blue);font-weight:700;padding-left:8px;">
+              <span class="station-row-icon">${rainMiniSvg}</span>${spec.short} %
+            </span>
+          </div>
+          <div class="model-metric-row model-row-cloud ${isLastModel ? '' : 'cloud-row'}" title="${spec.key} - Cloud Cover %">
+            <span style="display:inline-flex;align-items:center;gap:3px;color:var(--text-muted);font-weight:700;padding-left:8px;">
+              <span class="station-row-icon">${cloudMiniSvg}</span>${spec.short} %
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      const legendRowsHtml = (isLiveDeltaEnabled || enabledSpecs.length > 0)
+        ? (liveDeltaLegendRowHtml + modelLegendRowsHtml)
         : `<div class="model-metric-row" style="justify-content:center;color:var(--text-muted);font-size:0.55rem;">No models</div>`;
 
       let colsHtml = '';
@@ -1726,6 +1753,17 @@
         const colBgColor = isDarkTheme
           ? ((dayOfYear % 2 === 0) ? 'rgba(17, 34, 64, 0.7)' : 'rgba(11, 23, 46, 0.95)')
           : ((dayOfYear % 2 === 0) ? 'rgba(248, 250, 252, 0.7)' : 'rgba(241, 245, 249, 1)');
+
+        let liveDeltaCellHtml = '';
+        if (isLiveDeltaEnabled) {
+          const liveAvgTemp = getLiveDelta3hTempAvg(stationKey, startT, endT);
+          const liveDeltaStr = liveAvgTemp !== null ? `${liveAvgTemp}°` : '–';
+          liveDeltaCellHtml = `
+            <div class="model-metric-row">
+              <span class="model-metric-val">${liveDeltaStr}</span>
+            </div>
+          `;
+        }
 
         const matchedIdx = stationData.times
           .map((t, idx) => (t >= startT && t < endT) ? idx : -1)
@@ -1783,7 +1821,7 @@
         const isHighlighted = highlightedSlotStart === startT ? ' slot-highlighted' : '';
         colsHtml += `
           <div class="station-band-col-item${isHighlighted}" data-slot-start="${startT}" style="left:${leftPixel}px;width:${width}px;background-color:${colBgColor};">
-            ${modelLinesHtml}
+            ${liveDeltaCellHtml}${modelLinesHtml}
           </div>
         `;
       }
@@ -1836,7 +1874,7 @@
 
         if (isPast) {
           let realVals = globalRealDeltaPoints
-            .filter(pt => pt.time >= startT && pt.time < endT)
+            .filter(pt => pt.time >= startT && pt.time < endT && pt.real_delta !== null && !isNaN(pt.real_delta))
             .map(pt => pt.real_delta);
 
           if (realVals.length === 0 && matchedItems.length > 0) {
@@ -1885,7 +1923,7 @@
         `;
       }
 
-      const stationsBannerHtml = `<div class="stations-section-banner">Additional Weather Forecasts Data</div>`;
+      const stationsBannerHtml = `<div class="stations-section-banner">Additional Live & Forecasts Weather Data</div>`;
       const bolzanoBandHtml = buildStationBandHtml('Bolzano', 'bolzano', chart, ticks, currentRealTime);
       const ghediBandHtml = buildStationBandHtml('Ghedi', 'ghedi', chart, ticks, currentRealTime);
 
@@ -1910,13 +1948,19 @@
         const rightCol = document.querySelector('.right-sidebar-col');
         const spotsWrapper = document.querySelector('.spots-container-wrapper');
         if (!leftMain || !rightCol) return;
-        const targetHeight = leftMain.scrollHeight || leftMain.getBoundingClientRect().height;
-        if (targetHeight > 0) {
-          rightCol.style.height = `${Math.round(targetHeight)}px`;
-          rightCol.style.maxHeight = `${Math.round(targetHeight)}px`;
-          if (spotsWrapper) {
-            spotsWrapper.style.height = `${Math.round(targetHeight)}px`;
-            spotsWrapper.style.maxHeight = `${Math.round(targetHeight)}px`;
+        if (!rightCol.dataset.lockedHeight) {
+          const targetHeight = Math.max(leftMain.scrollHeight || 0, leftMain.getBoundingClientRect().height || 0);
+          if (targetHeight > 0) {
+            const h = `${Math.round(targetHeight)}px`;
+            rightCol.dataset.lockedHeight = h;
+            rightCol.style.height = h;
+            rightCol.style.minHeight = h;
+            rightCol.style.maxHeight = h;
+            if (spotsWrapper) {
+              spotsWrapper.style.height = h;
+              spotsWrapper.style.minHeight = h;
+              spotsWrapper.style.maxHeight = h;
+            }
           }
         }
       }
