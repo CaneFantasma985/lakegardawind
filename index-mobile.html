@@ -1218,14 +1218,28 @@
         let realDeltaArray = jsonMain.real_delta ? (Array.isArray(jsonMain.real_delta) ? jsonMain.real_delta : (jsonMain.real_delta.data || [])) : [];
         updateHeaderLatestInfo(realDeltaArray);
 
+        function toFiniteTempMobile(val) {
+          if (val === null || val === undefined || val === '') return null;
+          const num = typeof val === 'number' ? val : Number(String(val).trim().replace(',', '.'));
+          return Number.isFinite(num) ? num : null;
+        }
+
         const nowMs = Date.now();
         globalRealDeltaPoints = realDeltaArray
-          .filter(item => item && item.time && item.real_delta != null && !isNaN(item.real_delta))
+          .filter(item => {
+            if (!item || !item.time) return false;
+            const ts = new Date(item.time).getTime();
+            const hasDelta = item.real_delta != null && !isNaN(item.real_delta);
+            const hasBolzanoTemp = toFiniteTempMobile(item.bolzano_temp) !== null;
+            const hasGhediTemp = toFiniteTempMobile(item.ghedi_temp) !== null;
+            return !isNaN(ts) && ts <= nowMs && (hasDelta || hasBolzanoTemp || hasGhediTemp);
+          })
           .map(item => ({
             time: new Date(item.time).getTime(),
-            real_delta: Number(item.real_delta)
+            real_delta: (item.real_delta != null && !isNaN(item.real_delta)) ? Number(item.real_delta) : null,
+            bolzano_temp: toFiniteTempMobile(item.bolzano_temp),
+            ghedi_temp: toFiniteTempMobile(item.ghedi_temp)
           }))
-          .filter(pt => !isNaN(pt.time) && pt.time <= nowMs)
           .sort((a, b) => a.time - b.time);
 
         if (jsonMain.weather_info && jsonMain.weather_info.hourly) {
@@ -1244,6 +1258,7 @@
 
         let realDeltaMap = {};
         globalRealDeltaPoints.forEach(pt => {
+          if (pt.real_delta === null || isNaN(pt.real_delta)) return;
           realDeltaMap[pt.time] = pt.real_delta;
           const tDateHour = new Date(pt.time);
           tDateHour.setMinutes(0, 0, 0);
@@ -1319,7 +1334,7 @@
       let weekMaxAbs = 0;
 
       globalRealDeltaPoints.forEach(pt => {
-        if (pt.time >= weekStart && pt.time <= weekEnd) {
+        if (pt.real_delta !== null && !isNaN(pt.real_delta) && pt.time >= weekStart && pt.time <= weekEnd) {
           weekMaxAbs = Math.max(weekMaxAbs, Math.abs(pt.real_delta));
           if (pt.time >= dayStart && pt.time <= dayEnd) {
             realDelta.push({ x: pt.time, y: pt.real_delta });
@@ -1578,10 +1593,22 @@
       return { times, models };
     }
 
+    function getMobileLiveTempAvg(stationKey, startT, endT) {
+      const tempField = stationKey === 'bolzano' ? 'bolzano_temp' : 'ghedi_temp';
+      const vals = globalRealDeltaPoints
+        .filter(pt => pt.time >= startT && pt.time < endT)
+        .map(pt => pt[tempField])
+        .filter(v => v !== null && v !== undefined && !isNaN(v));
+      if (vals.length === 0) return null;
+      return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+    }
+
     function buildMobileStationBand(label, stationKey, ticks, xAxis, chartPaddingLeft) {
       const stationData = globalStationModels[stationKey] || { times: [], models: {} };
+      const isLiveDeltaEnabled = Boolean(datasetVisibility[0]);
+      const liveDeltaColor = isDarkTheme ? '#38bdf8' : '#0284c7';
       const enabledSpecs = MOBILE_STATION_MODELS.filter(spec => Boolean(datasetVisibility[spec.datasetIndex]));
-      const rowsCount = enabledSpecs.length * 3;
+      const rowsCount = (isLiveDeltaEnabled ? 1 : 0) + (enabledSpecs.length * 3);
       const bodyHeight = Math.max(16, rowsCount * 14);
       const plotStartPx = chartPaddingLeft + (xAxis.left || 0) + CHART_SHIFT_PX;
       const labelColLeft = 5;
@@ -1590,18 +1617,24 @@
       const rainSvg = '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M8 22l-1 2m6-2l-1 2m6-2l-1 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
       const cloudSvg = '<svg viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
 
-      const labelsHtml = enabledSpecs.length > 0
-        ? enabledSpecs.map(spec => `
-            <div class="mobile-metric-cell mobile-metric-label">
-              <span class="mobile-model-dot" style="background:${spec.color}"></span><span>${spec.short} °</span>
-            </div>
-            <div class="mobile-metric-cell mobile-metric-label mobile-metric-rain">
-              <span class="mobile-mini-icon">${rainSvg}</span><span>${spec.short} %</span>
-            </div>
-            <div class="mobile-metric-cell mobile-metric-label mobile-metric-cloud">
-              <span class="mobile-mini-icon">${cloudSvg}</span><span>${spec.short} %</span>
-            </div>
-          `).join('')
+      const liveLabelHtml = isLiveDeltaEnabled
+        ? `<div class="mobile-metric-cell mobile-metric-label"><span class="mobile-model-dot" style="background:${liveDeltaColor}"></span><span>LIVE °C</span></div>`
+        : '';
+
+      const modelLabelsHtml = enabledSpecs.map(spec => `
+        <div class="mobile-metric-cell mobile-metric-label">
+          <span class="mobile-model-dot" style="background:${spec.color}"></span><span>${spec.short} °C</span>
+        </div>
+        <div class="mobile-metric-cell mobile-metric-label mobile-metric-rain">
+          <span class="mobile-mini-icon">${rainSvg}</span><span>${spec.short} %</span>
+        </div>
+        <div class="mobile-metric-cell mobile-metric-label mobile-metric-cloud">
+          <span class="mobile-mini-icon">${cloudSvg}</span><span>${spec.short} %</span>
+        </div>
+      `).join('');
+
+      const labelsHtml = (isLiveDeltaEnabled || enabledSpecs.length > 0)
+        ? (liveLabelHtml + modelLabelsHtml)
         : '<div class="mobile-metric-cell" style="color:var(--text-muted)">–</div>';
 
       let colsHtml = '';
@@ -1612,6 +1645,13 @@
         const rightPixel = xAxis.getPixelForValue(endT) + chartPaddingLeft + CHART_SHIFT_PX;
         const width = rightPixel - leftPixel;
         if (width <= 0) continue;
+
+        let liveCellHtml = '';
+        if (isLiveDeltaEnabled) {
+          const avgLive = getMobileLiveTempAvg(stationKey, startT, endT);
+          const liveStr = avgLive !== null ? `${avgLive}°` : '–';
+          liveCellHtml = `<div class="mobile-metric-cell">${liveStr}</div>`;
+        }
 
         const matchedIdx = stationData.times
           .map((t, idx) => (t >= startT && t < endT) ? idx : -1)
@@ -1637,7 +1677,7 @@
 
         colsHtml += `
           <div class="mobile-station-col" data-slot-start="${startT}" style="left:${leftPixel}px;width:${width}px;border-left:none;">
-            ${cellsHtml}
+            ${liveCellHtml}${cellsHtml}
           </div>
         `;
       }
@@ -1694,8 +1734,8 @@
 
         if (isPast) {
           let reals = globalRealDeltaPoints
-            .filter(pt => pt.time >= startT && pt.time < endT)
-            .map(pt => pt.real_delta);
+            .filter(pt => pt.time >= startT && pt.time < endT && pt.real_delta !== null && !isNaN(pt.real_delta))
+            .map(pt => Number(pt.real_delta));
 
           if (reals.length === 0 && matched.length > 0) {
             reals = matched
@@ -1750,7 +1790,7 @@
       toggleRow.setAttribute('role', 'button');
       toggleRow.setAttribute('aria-expanded', String(stationsDrawerOpen));
       toggleRow.innerHTML = `
-        <span>Additional Weather Forecasts Data</span>
+        <span>Additional Live & Forecasts Weather Data</span>
         <span class="mobile-band-toggle-chevron">▾</span>
       `;
       container.appendChild(toggleRow);
